@@ -45,6 +45,45 @@ describe('serialize() photoUrl (via getOne)', () => {
   });
 });
 
+describe('serialize() availableQuantity (via getOne) — counted from the units', () => {
+  test('uses the units actually Available, not the equipment row counter, when units are loaded', async () => {
+    // Counter says 3 available, but all 5 units are Reserved (panel example: "3 of 5 available").
+    Equipment.findByPk.mockResolvedValueOnce({
+      id: 9, equipmentName: 'Badminton Shuttlecock', totalQuantity: 5, availableQuantity: 3, photoPath: null, category: null,
+      items: [1, 2, 3, 4, 5].map((n) => ({ id: n, itemCode: `BS-9-0${n}`, availabilityStatus: 'Reserved' }))
+    });
+    const res = mockRes();
+    await ctrl.getOne({ params: { id: '9' } }, res);
+    const data = res.json.mock.calls[0][0].data;
+    expect(data.availableQuantity).toBe(0);
+    expect(data.reservedQuantity).toBe(5);
+    expect(data.borrowedQuantity).toBe(0);
+  });
+
+  test('available, borrowed and reserved add up to the registered units', async () => {
+    Equipment.findByPk.mockResolvedValueOnce({
+      id: 10, equipmentName: 'Agility Cone', totalQuantity: 4, availableQuantity: 9, photoPath: null, category: null,
+      items: [
+        { id: 1, itemCode: 'A-1', availabilityStatus: 'Available' },
+        { id: 2, itemCode: 'A-2', availabilityStatus: 'Available' },
+        { id: 3, itemCode: 'A-3', availabilityStatus: 'Borrowed' },
+        { id: 4, itemCode: 'A-4', availabilityStatus: 'Reserved' }
+      ]
+    });
+    const res = mockRes();
+    await ctrl.getOne({ params: { id: '10' } }, res);
+    const d = res.json.mock.calls[0][0].data;
+    expect([d.availableQuantity, d.borrowedQuantity, d.reservedQuantity]).toEqual([2, 1, 1]);
+  });
+
+  test('falls back to the counter only when the units were not loaded', async () => {
+    Equipment.findByPk.mockResolvedValueOnce({ id: 11, equipmentName: 'Darts', totalQuantity: 4, availableQuantity: 4, photoPath: null, category: null });
+    const res = mockRes();
+    await ctrl.getOne({ params: { id: '11' } }, res);
+    expect(res.json.mock.calls[0][0].data.availableQuantity).toBe(4);
+  });
+});
+
 describe('POST /api/equipment/:id/photo (uploadPhoto)', () => {
   test('uploads to storage and saves the returned key on the Equipment row', async () => {
     const equipment = { id: 7, photoPath: null, save: jest.fn().mockResolvedValue() };
