@@ -59,7 +59,13 @@ function lowStockFloor(totalQuantity) {
   return Math.ceil(totalQuantity * 0.15);
 }
 
+// Equipment with only ONE unit in total (panel request, Dec 2026) gets its
+// own rule instead of the shared thresholds: the 15% floor would otherwise
+// block its only unit the whole time it is on the shelf. A single unit is
+// borrowable whenever it is available (cap 1), and not borrowable when it is
+// out (cap 0). Equipment with two or more units keeps the rules below.
 function maxBorrowableUnits(availableQuantity, totalQuantity) {
+  if (Number(totalQuantity) === 1) return availableQuantity >= 1 ? 1 : 0;
   let cap;
   if (availableQuantity > 5) cap = 2;
   else if (availableQuantity >= 4) cap = 1;

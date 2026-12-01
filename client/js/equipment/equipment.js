@@ -118,8 +118,8 @@
     return item.code;
   }
 
-  function stockLevel(available) {
-    return UI.stockLevel(available);
+  function stockLevel(available, total) {
+    return UI.stockLevel(available, total);
   }
 
   /* ---------- API ---------- */
@@ -294,12 +294,12 @@
   // duplicated the Edit action inside View Details and was removed.)
   function cardTemplate(item) {
     var avail = availableQty(item);
-    var level = stockLevel(avail);
+    var level = stockLevel(avail, item.totalQty);
     return (
       '<div class="equipment-card" data-id="' + item.id + '">' +
         '<div class="equipment-card__media">' +
           '<img src="' + escapeHtml(UI.equipmentImage(item)) + '" alt="' + escapeHtml(item.name) + '" loading="lazy" onerror="' + UI.imageFallbackAttr(item.category) + '" />' +
-          '<span class="equipment-card__badge equipment-card__badge--' + level + '">' + UI.stockLabel(avail) + "</span>" +
+          '<span class="equipment-card__badge equipment-card__badge--' + level + '">' + UI.stockLabel(avail, item.totalQty) + "</span>" +
           '<div class="equipment-card__id-strip"><span class="equipment-card__id">' + escapeHtml(displayId(item)) + "</span></div>" +
         "</div>" +
         '<div class="equipment-card__body">' +
@@ -372,13 +372,13 @@
     detailsName.textContent = item.name;
 
     var avail = availableQty(item);
-    var level = stockLevel(avail);
+    var level = stockLevel(avail, item.totalQty);
     detailsStockTotal.textContent = item.totalQty + " total";
     detailsStockBar.style.width =
       item.totalQty > 0 ? (avail / item.totalQty) * 100 + "%" : "0%";
     detailsStockBar.className =
       "stock-overview__bar-fill" + (level !== "available" ? " stock-overview__bar-fill--" + level : "");
-    detailsStockPill.textContent = UI.stockLabel(avail);
+    detailsStockPill.textContent = UI.stockLabel(avail, item.totalQty);
     detailsStockPill.className = "stock-pill stock-pill--" + (level === "available" ? "available" : level);
     detailsStatTotal.textContent = item.totalQty;
     detailsStatAvailable.textContent = avail;

@@ -760,3 +760,17 @@ describe('restricted borrowers — approval and release are blocked (2026-11-15)
     ).rejects.toMatchObject({ code: 'BORROWER_RESTRICTED' });
   });
 });
+
+describe('maxBorrowableUnits - single-unit equipment (STK-1)', () => {
+  const { maxBorrowableUnits } = require('../../controllers/borrow.controller');
+  test('a lone unit is borrowable while available', () => {
+    expect(maxBorrowableUnits(1, 1)).toBe(1);
+  });
+  test('a lone unit is not borrowable once out', () => {
+    expect(maxBorrowableUnits(0, 1)).toBe(0);
+  });
+  test('multi-unit equipment keeps the shared thresholds', () => {
+    expect(maxBorrowableUnits(10, 20)).toBe(2);
+    expect(maxBorrowableUnits(3, 20)).toBe(0);
+  });
+});
