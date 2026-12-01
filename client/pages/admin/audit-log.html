@@ -75,7 +75,7 @@
       return `<tr>
         <td>${txnCell}</td>
         <td>${fmtWhen(r.changeDatetime)}</td>
-        <td><span class="status-arrow"><span class="old">${esc(r.oldStatus)}</span>→<span class="new">${esc(r.newStatus)}</span></span></td>
+        <td><span class="status-arrow"><span class="old">${esc(r.oldStatus==="Acknowledged"?"Pending Requests":r.oldStatus)}</span>→<span class="new">${esc(r.newStatus==="Acknowledged"?"Pending Requests":r.newStatus)}</span></span></td>
         <td class="subline">${r.remarks?esc(r.remarks):'—'}</td>
       </tr>`;
     }
