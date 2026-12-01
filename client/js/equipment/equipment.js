@@ -51,6 +51,7 @@
   var detailsStatTotal = $("detailsStatTotal");
   var detailsStatAvailable = $("detailsStatAvailable");
   var detailsStatBorrowed = $("detailsStatBorrowed");
+  var detailsStatReserved = $("detailsStatReserved");
   var detailsCategoryWrap = $("detailsCategoryWrap");
   var detailsDescriptionWrap = $("detailsDescriptionWrap");
   var detailsEditBtn = $("detailsEditBtn");
@@ -312,6 +313,7 @@
             "<span>" + avail + " / " + item.totalQty + "</span>" +
           "</div>" +
           '<div class="equipment-card__stock-row"><span>Borrowed</span><span>' + borrowedQty(item) + "</span></div>" +
+          '<div class="equipment-card__stock-row"><span>Reserved</span><span>' + (item.reservedQty || 0) + "</span></div>" +
           '<div class="equipment-card__actions">' +
             '<button type="button" class="btn-details" data-action="details" data-id="' + item.id + '">View Details</button>' +
           "</div>" +
@@ -383,6 +385,7 @@
     detailsStatTotal.textContent = item.totalQty;
     detailsStatAvailable.textContent = avail;
     detailsStatBorrowed.textContent = borrowedQty(item);
+    detailsStatReserved.textContent = item.reservedQty || 0;
 
     detailsCategoryWrap.innerHTML =
       '<span class="chip chip--neutral">' + escapeHtml(item.category) + "</span>";

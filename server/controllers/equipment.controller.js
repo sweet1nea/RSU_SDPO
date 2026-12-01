@@ -41,7 +41,14 @@ function serialize(equipment) {
     categoryId: equipment.categoryId,
     category: equipment.category ? { id: equipment.category.id, categoryName: equipment.category.categoryName } : null,
     totalQuantity: equipment.totalQuantity,
-    availableQuantity: equipment.availableQuantity,
+    // When the units are loaded, "available" is counted from the units
+    // themselves (the ground truth, same as Borrowed and Reserved below), not
+    // read from the equipment row's running counter. That counter is nudged
+    // up and down by many separate operations and can drift from the real
+    // units (panel finding, Dec 2026: e.g. "3 of 5 available" when only 1
+    // unit could actually be borrowed). Falls back to the counter only when
+    // the units were not loaded.
+    availableQuantity: counts ? counts.Available : equipment.availableQuantity,
     description: equipment.description,
     // Streamed back through downloadPhoto below — a pointer to that route,
     // not a direct storage URL, so the client never needs credentials.
