@@ -663,7 +663,7 @@
       list.innerHTML=newTxnEquipmentRows.length?newTxnEquipmentRows.map(row=>{
         const product=newTxnProductById(row.equipmentId);
         const available=product?product.available:0;
-        const level=product?EquipmentUI.stockLevel(available):'available';
+        const level=product?EquipmentUI.stockLevel(available,product.total):'available';
         const cap=newTxnMaxUnits(product);
         const lowNote=newTxnBelowMinStock(product);
         if(product&&row.quantity>cap&&cap>0)row.quantity=cap;

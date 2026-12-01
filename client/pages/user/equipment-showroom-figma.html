@@ -558,7 +558,7 @@
        pages, the QR labels and the transaction records use. */
     const UI=window.EquipmentUI;
     const displayId=(p)=>p.code;
-    const stockLevel=(available)=>UI.stockLevel(available);
+    const stockLevel=(available,total)=>UI.stockLevel(available,total);
     const maxBorrowableUnits=(available,total)=>UI.maxBorrowableUnits(available,total);
     const productThumb=(p)=>UI.equipmentImage(p);
 
@@ -628,9 +628,9 @@
 
     /* ---------- Catalog grid ---------- */
     function cardTemplate(p){
-      const level=stockLevel(p.available);
+      const level=stockLevel(p.available,p.total);
       const badgeClass=level;
-      const badgeLabel=UI.stockLabel(p.available);
+      const badgeLabel=UI.stockLabel(p.available,p.total);
       const cap=maxBorrowableUnits(p.available,p.total);
       const minStockBlocked=p.available>0&&cap===0;
       const canBorrow=p.available>0&&!minStockBlocked;
@@ -839,7 +839,7 @@
       list.innerHTML=equipmentRows.length?equipmentRows.map(row=>{
         const product=productById(row.equipmentId);
         const available=product?Math.max(0,product.available-reservedByOtherRows(row.equipmentId,row.rowId)):0;
-        const level=product?stockLevel(available):'available';
+        const level=product?stockLevel(available,product.total):'available';
         const cap=product?maxBorrowableUnits(available,product.total):0;
         const minBlocked=product&&cap===0;
         // Clamp here too, not just at the +/- buttons: if the equipment

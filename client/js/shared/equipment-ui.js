@@ -75,19 +75,25 @@
   // on every page and to the server's maxBorrowableUnits():
   //   > 5 available = In Stock (Green), 4-5 = Low Stock (Yellow),
   //   1-3 = Critical Stock (Red), 0 = Out of Stock.
-  function stockLevel(available) {
+  // Equipment with only ONE unit in total (panel request, Dec 2026) is not
+  // "Critical" while that unit is on the shelf — it is simply In Stock; the
+  // shared thresholds below only make sense for equipment with several units.
+  // `total` is optional so callers that do not know it keep the old behavior.
+  function stockLevel(available, total) {
+    if (Number(total) === 1 && available >= 1) return 'available';
     if (available <= 3) return 'low';
     if (available <= 5) return 'limited';
     return 'available';
   }
 
-  function stockLabel(available) {
+  function stockLabel(available, total) {
     if (available <= 0) return 'Out of Stock';
-    return { available: 'In Stock', limited: 'Low Stock', low: 'Critical Stock' }[stockLevel(available)];
+    return { available: 'In Stock', limited: 'Low Stock', low: 'Critical Stock' }[stockLevel(available, total)];
   }
 
   // Server rule mirror: per-request cap incl. the 15% minimum-stock floor.
   function maxBorrowableUnits(available, total) {
+    if (Number(total) === 1) return available >= 1 ? 1 : 0; // single-unit equipment: borrowable while available
     var cap = available > 5 ? 2 : available >= 4 ? 1 : 0;
     if (total > 0 && available <= Math.ceil(total * 0.15)) cap = 0;
     return cap;
