@@ -9,6 +9,7 @@ const staffOnly = roleMiddleware(['Admin', 'Director', 'Staff']);
 
 router.get('/transaction-log', authMiddleware, staffOnly, catchAsync(ctrl.transactionLog));
 router.get('/borrowing', authMiddleware, staffOnly, catchAsync(ctrl.borrowing));
+router.get('/colleges', authMiddleware, staffOnly, catchAsync(ctrl.colleges));
 router.get('/overdue', authMiddleware, staffOnly, catchAsync(ctrl.overdue));
 router.get('/utilization', authMiddleware, staffOnly, catchAsync(ctrl.utilization));
 router.get('/inventory', authMiddleware, staffOnly, catchAsync(ctrl.inventory));

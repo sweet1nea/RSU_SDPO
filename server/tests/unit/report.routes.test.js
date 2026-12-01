@@ -1,6 +1,6 @@
 'use strict';
 
-// Verifies that all 7 /api/reports/* routes are wired through authMiddleware
+// Verifies that all 8 /api/reports/* routes are wired through authMiddleware
 // and a staff-only roleMiddleware([...]) gate, exactly as report.routes.js
 // declares (authMiddleware, staffOnly, catchAsync(ctrl.xxx)). This does not
 // re-litigate whether that gate is the right one — it already is, per the
@@ -12,7 +12,7 @@ jest.mock('../../models', () => require('../fixtures/mockModels')());
 const authMiddleware = require('../../middlewares/authMiddleware');
 const router = require('../../routes/report.routes');
 
-const EXPECTED_PATHS = ['/transaction-log', '/borrowing', '/overdue', '/utilization', '/inventory', '/history', '/condition'];
+const EXPECTED_PATHS = ['/transaction-log', '/borrowing', '/overdue', '/utilization', '/inventory', '/history', '/condition', '/colleges'];
 
 function getLayer(path) {
   const layer = router.stack.find((l) => l.route && l.route.path === path);
@@ -21,7 +21,7 @@ function getLayer(path) {
 }
 
 describe('report.routes.js wiring', () => {
-  test('registers exactly the 7 expected GET endpoints', () => {
+  test('registers exactly the 8 expected GET endpoints', () => {
     const paths = router.stack.filter((l) => l.route).map((l) => l.route.path);
     expect(paths.sort()).toEqual([...EXPECTED_PATHS].sort());
   });

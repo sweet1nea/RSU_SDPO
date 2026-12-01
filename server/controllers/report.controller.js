@@ -3,7 +3,7 @@
 const { Op } = require('sequelize');
 const { Transaction, TransactionDetail, Equipment, Category, Item, Borrower, User } = require('../models');
 const { INCLUDE, serialize, txnCode } = require('./borrow.controller');
-const { formatDate: fmtDate, nowInPht, startOfPhtDate, phtDayOfMonth } = require('../helpers/dateHelper');
+const { formatDate: fmtDate, formatDateTime: fmtDateTime, nowInPht, startOfPhtDate, phtDayOfMonth, parsePhtDateTime } = require('../helpers/dateHelper');
 const { POST_APPROVAL } = require('../constants/transactionStatus');
 const borrowingReportTemplate = require('../reports/templates/borrowingReportTemplate');
 const overdueReportTemplate = require('../reports/templates/overdueReportTemplate');
@@ -145,50 +145,124 @@ exports.borrowing = async (req, res) => {
   res.json({ success: true, data: reportData });
 };
 
+// Overdue Equipment Report (panel request, Dec 2026): one row per borrower and
+// equipment, grouped by college/unit, with when the equipment was borrowed,
+// when it was due, when it actually came back (if it has), how many days
+// late it is, and where the transaction stands now.
+//
+// Which transactions are listed: still out and past the expected return time
+// (status Overdue, or Released and already past due), OR already returned
+// but later than the expected return time (so the "actual return" column has
+// something to show). The window is the selected quarter/year, matched on
+// the expected return time, unless a from/to date range is given (inclusive,
+// Philippine dates, YYYY-MM-DD), which replaces the quarter window. An
+// optional `college` query narrows the report to one college/unit.
+const OVERDUE_COLLEGE_ALL = ['', 'all', 'All Colleges'];
 exports.overdue = async (req, res) => {
-  const { start, end, year, quarter } = quarterRange(req);
+  const { year, quarter, start: qStart, end: qEnd } = quarterRange(req);
   const now = new Date();
+
+  // Optional date range. Both ends are PHT calendar days; `to` is inclusive.
+  const fromD = parsePhtDateTime(req.query.from);
+  const toD = parsePhtDateTime(req.query.to);
+  if ((req.query.from && !fromD) || (req.query.to && !toD)) {
+    return res.status(400).json({ success: false, message: 'Dates must use the format YYYY-MM-DD.' });
+  }
+  if (fromD && toD && toD < fromD) {
+    return res.status(400).json({ success: false, message: 'The "to" date must not be earlier than the "from" date.' });
+  }
+  const useRange = Boolean(fromD && toD);
+  const start = useRange ? fromD : qStart;
+  const end = useRange ? new Date(toD.getTime() + 86400000) : qEnd;
+
+  const collegeFilter = String(req.query.college || '').trim();
+  const filterByCollege = !OVERDUE_COLLEGE_ALL.includes(collegeFilter);
+
   const txns = await Transaction.findAll({
     where: {
-      requestDatetime: { [Op.gte]: start, [Op.lt]: end },
+      expectedReturnDatetime: { [Op.gte]: start, [Op.lt]: end },
       [Op.or]: [
         { transactionStatus: 'Overdue' },
-        { transactionStatus: 'Released', expectedReturnDatetime: { [Op.lt]: now } }
+        { transactionStatus: 'Released', expectedReturnDatetime: { [Op.lt]: now } },
+        { returnDatetime: { [Op.ne]: null } }
       ]
     },
     include: TXN_INCLUDE_FOR_REPORTS,
     order: [['expectedReturnDatetime', 'ASC']]
   });
 
-  const data = [];
+  const rows = [];
+  const colleges = new Set();
+  let listedTransactions = 0;
   txns.forEach((t) => {
+    // Returned transactions are only listed when they came back after the expected return time.
+    const returnedLate = t.returnDatetime && t.expectedReturnDatetime && new Date(t.returnDatetime) > new Date(t.expectedReturnDatetime);
+    const stillOut = ['Overdue', 'Released'].includes(t.transactionStatus) && !t.returnDatetime;
+    if (!returnedLate && !stillOut) return;
+    const college = (t.borrower && t.borrower.collegeOrUnit) || 'Unspecified';
+    if (filterByCollege && college !== collegeFilter) return;
+    listedTransactions += 1;
+    colleges.add(college);
     const borrowerName = t.borrower ? `${t.borrower.firstName} ${t.borrower.lastName}` : 'Unknown Borrower';
     const byEquipment = new Map();
     (t.details || []).forEach((d) => {
       const name = d.item && d.item.equipment ? d.item.equipment.equipmentName : 'Unknown';
       byEquipment.set(name, (byEquipment.get(name) || 0) + 1);
     });
-    const daysOverdue = t.expectedReturnDatetime ? Math.max(Math.floor((now - new Date(t.expectedReturnDatetime)) / 86400000), 0) : 0;
+    // Days late: measured to the actual return when it has happened, otherwise to now.
+    const due = t.expectedReturnDatetime ? new Date(t.expectedReturnDatetime) : null;
+    const until = t.returnDatetime ? new Date(t.returnDatetime) : now;
+    const daysOverdue = due ? Math.max(Math.floor((until - due) / 86400000), 0) : 0;
     byEquipment.forEach((qty, name) => {
-      data.push([borrowerName, name, String(qty), fmtDate(t.expectedReturnDatetime), String(daysOverdue)]);
+      rows.push({
+        college,
+        sortKey: due ? due.getTime() : 0,
+        cells: [
+          college,
+          borrowerName,
+          name,
+          String(qty),
+          fmtDateTime(t.releaseDatetime),
+          fmtDateTime(t.expectedReturnDatetime),
+          t.returnDatetime ? fmtDateTime(t.returnDatetime) : 'Not yet returned',
+          String(daysOverdue),
+          t.transactionStatus
+        ]
+      });
     });
   });
+  // Grouped by college (A to Z), then oldest due date first within each college.
+  rows.sort((a, b) => a.college.localeCompare(b.college) || a.sortKey - b.sortKey);
+  const data = rows.map((r) => r.cells);
 
   const restrictedBorrowers = await User.count({ where: { accountStatus: 'Restricted' } });
 
+  const periodText = useRange
+    ? `${fmtDate(fromD)} – ${fmtDate(toD)}`
+    : periodLabel(year, quarter).range;
   const reportData = {
-    title: 'OVERDUE REPORT',
-    period: periodLabel(year, quarter),
-    heads: ['Borrower', 'Equipment', 'Qty', 'Due Date', 'Days Overdue'],
+    title: 'OVERDUE EQUIPMENT REPORT',
+    period: useRange ? { range: periodText, label: 'Date Range', quarterLabel: 'Filtered by expected return date' } : periodLabel(year, quarter),
+    heads: ['College / Unit', 'Borrower', 'Equipment', 'Qty', 'Date & Time Borrowed', 'Expected Return', 'Actual Return', 'Days Overdue', 'Status'],
     data,
     stats: [
-      ['Total Overdue Transactions', String(txns.length)],
+      ['College / Unit Filter', filterByCollege ? collegeFilter : 'All colleges and units'],
+      ['Total Overdue Transactions', String(listedTransactions)],
+      ['Colleges / Units Listed', String(colleges.size)],
       ['Restricted Borrowers', String(restrictedBorrowers)]
     ]
   };
 
   if (renderFormat(req, res, overdueReportTemplate, reportData)) return;
   res.json({ success: true, data: reportData });
+};
+
+// College/unit names for the Overdue Report's college filter: every college
+// or unit a borrower has registered with, A to Z, no duplicates.
+exports.colleges = async (req, res) => {
+  const rows = await Borrower.findAll({ attributes: ['collegeOrUnit'], group: ['collegeOrUnit'], order: [['collegeOrUnit', 'ASC']], raw: true });
+  const list = rows.map((r) => r.collegeOrUnit).filter(Boolean);
+  res.json({ success: true, data: list });
 };
 
 exports.utilization = async (req, res) => {

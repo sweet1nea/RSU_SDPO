@@ -142,9 +142,12 @@ describe('GET /api/reports/overdue', () => {
     await ctrl.overdue(req, res);
 
     const payload = res.json.mock.calls[0][0];
-    expect(payload.data.title).toBe('OVERDUE REPORT');
+    expect(payload.data.title).toBe('OVERDUE EQUIPMENT REPORT');
+    expect(payload.data.heads).toEqual(['College / Unit', 'Borrower', 'Equipment', 'Qty', 'Date & Time Borrowed', 'Expected Return', 'Actual Return', 'Days Overdue', 'Status']);
     expect(payload.data.data).toHaveLength(1);
-    const [borrowerName, equipmentName, qty, , daysOverdue] = payload.data.data[0];
+    const [, borrowerName, equipmentName, qty, , , actualReturn, daysOverdue, status] = payload.data.data[0];
+    expect(actualReturn).toBe('Not yet returned');
+    expect(status).toBe('Overdue');
     expect(borrowerName).toBe('Maria Santos');
     expect(equipmentName).toBe('Volleyball');
     expect(qty).toBe('1');
@@ -168,6 +171,96 @@ describe('GET /api/reports/overdue', () => {
     expect(orClause).toContainEqual({ transactionStatus: 'Overdue' });
     expect(orClause[1]).toMatchObject({ transactionStatus: 'Released' });
     expect(orClause[1].expectedReturnDatetime).toBeDefined();
+  });
+});
+
+describe('GET /api/reports/overdue — college, date range, returned-late (panel request)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ['nextTick'] });
+    jest.setSystemTime(new Date('2026-01-25T00:00:00Z'));
+    User.count.mockResolvedValue(0);
+  });
+  afterEach(() => jest.useRealTimers());
+
+  const overdueTxn = (college, name, extra = {}) => makeTransaction({
+    transactionStatus: 'Overdue',
+    expectedReturnDatetime: new Date('2026-01-20T00:00:00Z'),
+    borrower: makeBorrower({ firstName: name, lastName: 'Cruz', collegeOrUnit: college }),
+    details: [makeTransactionDetail({ item: makeItem({ equipment: makeEquipment({ equipmentName: 'Volleyball' }) }) })],
+    ...extra
+  });
+
+  test('college filter keeps only that college and rows are grouped by college A to Z', async () => {
+    Transaction.findAll.mockResolvedValue([overdueTxn('College of Engineering', 'Ben'), overdueTxn('College of Arts', 'Ana'), overdueTxn('College of Arts', 'Ava')]);
+    const all = mockRes();
+    await ctrl.overdue({ query: { quarter: '1', year: '2026' } }, all);
+    const colleges = all.json.mock.calls[0][0].data.data.map((r) => r[0]);
+    expect(colleges).toEqual(['College of Arts', 'College of Arts', 'College of Engineering']);
+
+    const one = mockRes();
+    await ctrl.overdue({ query: { quarter: '1', year: '2026', college: 'College of Arts' } }, one);
+    const d = one.json.mock.calls[0][0].data;
+    expect(d.data).toHaveLength(2);
+    expect(Object.fromEntries(d.stats)['Total Overdue Transactions']).toBe('2');
+    expect(Object.fromEntries(d.stats)['College / Unit Filter']).toBe('College of Arts');
+  });
+
+  test('"All Colleges" applies no college filter', async () => {
+    Transaction.findAll.mockResolvedValue([overdueTxn('College of Engineering', 'Ben')]);
+    const res = mockRes();
+    await ctrl.overdue({ query: { quarter: '1', year: '2026', college: 'All Colleges' } }, res);
+    expect(res.json.mock.calls[0][0].data.data).toHaveLength(1);
+  });
+
+  test('a from/to date range replaces the quarter window and "to" is inclusive (PHT)', async () => {
+    const { Op } = require('sequelize');
+    Transaction.findAll.mockResolvedValue([]);
+    await ctrl.overdue({ query: { from: '2026-01-10', to: '2026-01-20' } }, mockRes());
+    const w = Transaction.findAll.mock.calls[0][0].where.expectedReturnDatetime;
+    expect(w[Op.gte].toISOString()).toBe('2026-01-09T16:00:00.000Z'); // 00:00 PHT Jan 10
+    expect(w[Op.lt].toISOString()).toBe('2026-01-20T16:00:00.000Z'); // 00:00 PHT Jan 21
+  });
+
+  test('rejects malformed dates and a reversed range with 400', async () => {
+    const withStatus = () => ({ status: jest.fn().mockReturnThis(), json: jest.fn() });
+    const bad = withStatus();
+    await ctrl.overdue({ query: { from: 'nope', to: '2026-01-20' } }, bad);
+    expect(bad.status).toHaveBeenCalledWith(400);
+    const reversed = withStatus();
+    await ctrl.overdue({ query: { from: '2026-02-01', to: '2026-01-01' } }, reversed);
+    expect(reversed.status).toHaveBeenCalledWith(400);
+  });
+
+  test('lists a transaction returned late with its actual return and days late, and skips one returned on time', async () => {
+    const late = overdueTxn('College of Arts', 'Late', {
+      transactionStatus: 'Completed',
+      expectedReturnDatetime: new Date('2026-01-10T00:00:00Z'),
+      returnDatetime: new Date('2026-01-13T05:00:00Z')
+    });
+    const onTime = overdueTxn('College of Arts', 'Ontime', {
+      transactionStatus: 'Completed',
+      expectedReturnDatetime: new Date('2026-01-10T00:00:00Z'),
+      returnDatetime: new Date('2026-01-09T05:00:00Z')
+    });
+    Transaction.findAll.mockResolvedValue([late, onTime]);
+    const res = mockRes();
+    await ctrl.overdue({ query: { quarter: '1', year: '2026' } }, res);
+    const rows = res.json.mock.calls[0][0].data.data;
+    expect(rows).toHaveLength(1);
+    expect(rows[0][1]).toBe('Late Cruz');
+    expect(rows[0][6]).not.toBe('Not yet returned');
+    expect(rows[0][7]).toBe('3'); // 3 days late measured to the actual return
+    expect(rows[0][8]).toBe('Completed');
+  });
+});
+
+describe('GET /api/reports/colleges', () => {
+  test('returns the distinct college/unit names', async () => {
+    const { Borrower } = require('../../models');
+    Borrower.findAll.mockResolvedValue([{ collegeOrUnit: 'College of Arts' }, { collegeOrUnit: 'College of Engineering' }, { collegeOrUnit: null }]);
+    const res = mockRes();
+    await ctrl.colleges({}, res);
+    expect(res.json).toHaveBeenCalledWith({ success: true, data: ['College of Arts', 'College of Engineering'] });
   });
 });
 

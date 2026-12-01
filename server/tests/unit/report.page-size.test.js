@@ -71,15 +71,14 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('PDF export — long-bond page size', () => {
   test('a <=5-column report (portrait) renders at long-bond portrait — 612x936pt', async () => {
-    // "overdue" has 5 columns (Borrower/Equipment/Qty/Due Date/Days
-    // Overdue, per the screenshot that prompted this fix) — stays portrait
-    // under sendPdf's `heads.length > 5 ? landscape : portrait` rule.
-    Transaction.findAll.mockResolvedValue([]);
-    User.count.mockResolvedValue(0);
+    // "condition" (Equipment Condition Report) has 5 or fewer columns — stays
+    // portrait under sendPdf's `heads.length > 5 ? landscape : portrait` rule.
+    // (The Overdue Equipment Report now has 9 columns and is landscape.)
+    Equipment.findAll.mockResolvedValue([]);
     const req = { query: { format: 'pdf', quarter: '3', year: '2026' } };
     const res = createStreamRes();
 
-    ctrl.overdue(req, res);
+    ctrl.condition(req, res);
     await waitFinish(res);
 
     expect(extractMediaBox(res.getBuffer())).toEqual(A4_PORTRAIT);

@@ -68,7 +68,7 @@ function columnWidths(heads, data, usableWidth) {
     data.forEach((row) => {
       if (row[i] != null) longest = Math.max(longest, String(row[i]).length);
     });
-    return Math.min(Math.max(longest, 6), 40);
+    return Math.min(Math.max(longest, 10), 40);
   });
   const total = weights.reduce((a, b) => a + b, 0);
   return weights.map((w) => (w / total) * usableWidth);
@@ -157,7 +157,7 @@ function sendPdf(res, reportData, filenameBase) {
   let leftEnd = y;
   if (period) {
     doc.text(`Report Period: ${period.range}`, startX, y, { width: leftWidth });
-    doc.text(`Quarter: ${period.quarterLabel}`, startX, doc.y, { width: leftWidth });
+    doc.text(`${period.label || 'Quarter'}: ${period.quarterLabel}`, startX, doc.y, { width: leftWidth });
     leftEnd = doc.y;
   }
   doc.text(`Generated On: ${generatedOnText()}`, startX + leftWidth, y, { width: rightWidth, align: 'right' });
@@ -289,7 +289,7 @@ async function sendExcel(res, reportData, filenameBase) {
   const metaFont = { size: 9, color: { argb: 'FF333333' } };
   sheet.mergeCells(6, 1, 6, leftSpan);
   const periodCell = sheet.getCell(6, 1);
-  periodCell.value = period ? `Report Period: ${period.range}   Quarter: ${period.quarterLabel}` : '';
+  periodCell.value = period ? `Report Period: ${period.range}   ${period.label || 'Quarter'}: ${period.quarterLabel}` : '';
   periodCell.font = metaFont;
   periodCell.alignment = { horizontal: 'left' };
   if (leftSpan < colCount) sheet.mergeCells(6, leftSpan + 1, 6, colCount);

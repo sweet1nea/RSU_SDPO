@@ -38,6 +38,7 @@
        drawRow/drawHeader, which never fills or outlines cells. */
     .reporttable{width:100%;border-collapse:collapse;font-size:11px;table-layout:auto}.reporttable th{background:#fff;color:#000;text-align:left;padding:5px 5px;font-weight:700;border-bottom:1.6px solid #000;vertical-align:bottom}.reporttable td{padding:5px 5px;vertical-align:top;border-bottom:1px solid #d5dbe3;color:#111;overflow-wrap:anywhere}
     .signatures{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:28px;font-size:12px;color:#555}.signature{border-bottom:1px solid #999;padding-bottom:7px;margin-top:22px;color:#111;font-weight:600}.sigrole{font-size:11px;line-height:1.45;color:#555;margin-top:4px}.docfoot{display:flex;justify-content:space-between;color:#555;font-size:11px;margin-top:36px;border-top:1px solid #d5dbe3;padding-top:6px}.hidden{display:none!important}
+    .filters input[type=date]{height:29px;border:1px solid var(--line);border-radius:7px;background:var(--softline);color:var(--ink);font:11px inherit;padding:0 8px}.field.overdue-only[hidden]{display:none}.field.overdue-only select{min-width:190px}
     @media(max-width:850px){.content{padding:22px 20px}.filters{flex-wrap:wrap}.pagehead{flex-wrap:wrap}}
     @media(max-width:570px){.content{padding:18px 12px}.filters{gap:8px}.filters .field{flex:1}.filters select{min-width:100%;width:100%}.paper{padding:24px 14px;overflow-x:auto}.reporttable{min-width:480px}.docfoot{gap:15px}.actions{flex-wrap:wrap}}
     /* Printing previously printed the whole page — sidebar, topbar, filter
@@ -81,7 +82,7 @@
 <body>
   <div id="app-root" data-page="reports" data-title="Reports" data-subtitle="Generate official quarterly administrative reports">
     <div class="pagehead"><a class="calendar-link" href="transaction-log-report.html">▤ &nbsp; Transaction Log Report (Calendar)</a><div class="actions"><button class="btn" id="pdf">⇩ &nbsp; Export PDF</button><button class="btn" id="excel">⇩ &nbsp; Export Excel</button><button class="btn print" id="print">▣ &nbsp; Print</button></div></div>
-    <div class="filters"><div class="field"><label>Report Type</label><select id="type"><option value="empty">Select Report</option><option value="borrowing">Borrowing Report</option><option value="overdue">Overdue Report</option><option value="utilization">Equipment Utilization Report</option><option value="inventory">Equipment Inventory Report</option><option value="history">Transaction History Report</option><option value="condition">Equipment Condition Report</option></select></div><div class="field quarter"><label>Quarter</label><select id="quarter"><option value="" selected>Select quarter...</option><option value="1">1st Quarter</option><option value="2">2nd Quarter</option><option value="3">3rd Quarter</option><option value="4">4th Quarter</option></select></div><div class="field year"><label>Year</label><select id="year"></select></div><button class="btn primary generate" id="generate">▧ &nbsp; Generate Report</button><button class="btn reset" id="reset">⟳ &nbsp; Reset</button></div>
+    <div class="filters"><div class="field"><label>Report Type</label><select id="type"><option value="empty">Select Report</option><option value="borrowing">Borrowing Report</option><option value="overdue">Overdue Report</option><option value="utilization">Equipment Utilization Report</option><option value="inventory">Equipment Inventory Report</option><option value="history">Transaction History Report</option><option value="condition">Equipment Condition Report</option></select></div><div class="field quarter"><label>Quarter</label><select id="quarter"><option value="" selected>Select quarter...</option><option value="1">1st Quarter</option><option value="2">2nd Quarter</option><option value="3">3rd Quarter</option><option value="4">4th Quarter</option></select></div><div class="field year"><label>Year</label><select id="year"></select></div><div class="field overdue-only" id="collegeField" hidden><label>College / Unit</label><select id="college"><option value="">All Colleges</option></select></div><div class="field overdue-only" id="fromField" hidden><label>Due From</label><input type="date" id="dueFrom"></div><div class="field overdue-only" id="toField" hidden><label>Due To</label><input type="date" id="dueTo"></div><button class="btn primary generate" id="generate">▧ &nbsp; Generate Report</button><button class="btn reset" id="reset">⟳ &nbsp; Reset</button></div>
     <div id="empty" class="empty"><div><div class="emptyicon">▣</div><b>No report has been generated yet.</b><span>Select a report type, quarter, and year then click</span><em>Generate Report.</em></div></div>
     <article id="paper" class="paper hidden"></article>
   </div>
@@ -140,16 +141,46 @@
     // estimate from the earlier layout.
     window.addEventListener('beforeprint',updatePageCountFooter);
 
+    // Overdue Equipment Report extras (panel request): filter by college/unit
+    // and by an optional due-date range. A complete From + To range replaces
+    // the quarter/year window; the quarter and year are then not required.
+    const collegeSel=document.querySelector('#college'),dueFrom=document.querySelector('#dueFrom'),dueTo=document.querySelector('#dueTo');
+    function hasRange(){return type.value==='overdue'&&dueFrom.value&&dueTo.value}
+    function reportQuery(kind){
+      const p=new URLSearchParams();
+      if(quarterSel.value)p.set('quarter',quarterSel.value);
+      if(yearSel.value)p.set('year',yearSel.value);
+      if(kind==='overdue'){
+        if(collegeSel.value)p.set('college',collegeSel.value);
+        if(dueFrom.value&&dueTo.value){p.set('from',dueFrom.value);p.set('to',dueTo.value)}
+      }
+      return p;
+    }
+    function syncOverdueFilters(){
+      const on=type.value==='overdue';
+      ['collegeField','fromField','toField'].forEach(id=>{document.getElementById(id).hidden=!on});
+    }
+    async function loadColleges(){
+      try{
+        const r=await apiFetch('/api/reports/colleges');
+        (r||[]).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;collegeSel.appendChild(o)});
+      }catch(e){/* the filter simply stays on "All Colleges" */}
+    }
+    type.addEventListener('change',syncOverdueFilters);
+    loadColleges();
+
     let generatedSeq=0;
     async function render(kind){
       if(kind==='empty'){showEmpty();return}
       const quarter=quarterSel.value,year=yearSel.value;
-      if(!quarter||!year){showEmpty();showToast('Select a quarter and year first.');return}
+      if(!hasRange()&&(!quarter||!year)){showEmpty();showToast('Select a quarter and year first.');return}
+      if(kind==='overdue'&&(dueFrom.value||dueTo.value)&&!hasRange()){showToast('Enter both a Due From and a Due To date, or clear both.');return}
+      if(hasRange()&&dueTo.value<dueFrom.value){showToast('Due To must not be earlier than Due From.');return}
 
       const seq=++generatedSeq;
       let r;
       try{
-        r=await apiFetch(`/api/reports/${kind}?quarter=${quarter}&year=${year}`);
+        r=await apiFetch(`/api/reports/${kind}?${reportQuery(kind)}`);
       }catch(err){
         if(seq===generatedSeq)showToast('Could not generate report: '+err.message);
         return;
@@ -178,7 +209,7 @@
       // the same way here as it does in the downloaded PDF/Excel.
       // Philippine Time, same as the PDF/Excel exports.
       const generatedOn=formatPHDateTime(Date.now())+' (PHT)';
-      const docId=`RSU-SDPO-${year}-Q${quarter}-${String(Date.now()).slice(-4)}`;
+      const docId=hasRange()?`RSU-SDPO-${dueFrom.value}-to-${dueTo.value}-${String(Date.now()).slice(-4)}`:`RSU-SDPO-${year}-Q${quarter}-${String(Date.now()).slice(-4)}`;
 
       empty.classList.add('hidden');paper.classList.remove('hidden');
       // Layout order below (letterhead -> meta -> Summary -> table ->
@@ -191,7 +222,7 @@
       // the Prepared-by signature line, which the PDF doesn't render at all
       // but is kept here since it's a genuinely useful on-screen/print
       // addition, not something being removed for parity's sake.
-      paper.innerHTML=`<div class="reportletter"><div class="seals"><img class="seal" src="../../assets/images/rsu-university-seal.png" alt="Romblon State University seal"><img class="seal" src="../../assets/images/rsu-sdpo-logo.png" alt="RSU SDPO seal"></div><div class="university"><small>Republic of the Philippines</small><h2>ROMBLON STATE UNIVERSITY</h2><span class="place">Romblon, Philippines</span></div><img class="isobadge" src="../../assets/images/iso-certification.png" alt="ISO 9001:2015 certification"></div><div class="letterrule thick"></div><div class="office">SPORTS DEVELOPMENT PROGRAM OFFICE</div><div class="letterrule"></div><h3 class="reporttitle">${esc(r.title)}</h3><div class="reportmeta"><div class="meta-left">${r.period?`<div><b>Report Period:</b> ${esc(r.period.range)}</div><div><b>Quarter:</b> ${esc(r.period.quarterLabel)}</div>`:'<div><b>Report Type:</b> Current inventory snapshot</div>'}</div><div class="meta-right"><div><b>Generated On:</b></div><div>${generatedOn}</div></div></div>${r.stats.length?`<div class="summarylabel">Summary</div><div class="summary">${r.stats.map(s=>`<div><b>${esc(s[0])}:</b> ${esc(s[1])}</div>`).join('')}</div>`:''}<table class="reporttable"><thead><tr>${r.heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${r.data.length?r.data.map(d=>`<tr>${d.map(v=>`<td>${pill(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${r.heads.length}" style="text-align:center;color:#8aa0b9">No records for this period.</td></tr>`}</tbody></table><div class="reportend"><div class="signatures"><div><span>Prepared by:</span><div class="signature">${generatedBy}</div><div class="sigrole">${generatedByRole}</div></div><div><span>Verified by:</span><div class="signature">Alphee F. Lachica</div><div class="sigrole">Director<br>Sports Development Program Office<br>Romblon State University</div></div></div><div class="docfoot"><span>Document ID: ${docId}</span><span>RSU Sports Development Program Office</span><span id="pageCountFoot">Page 1 of 1</span></div></div>`;
+      paper.innerHTML=`<div class="reportletter"><div class="seals"><img class="seal" src="../../assets/images/rsu-university-seal.png" alt="Romblon State University seal"><img class="seal" src="../../assets/images/rsu-sdpo-logo.png" alt="RSU SDPO seal"></div><div class="university"><small>Republic of the Philippines</small><h2>ROMBLON STATE UNIVERSITY</h2><span class="place">Romblon, Philippines</span></div><img class="isobadge" src="../../assets/images/iso-certification.png" alt="ISO 9001:2015 certification"></div><div class="letterrule thick"></div><div class="office">SPORTS DEVELOPMENT PROGRAM OFFICE</div><div class="letterrule"></div><h3 class="reporttitle">${esc(r.title)}</h3><div class="reportmeta"><div class="meta-left">${r.period?`<div><b>Report Period:</b> ${esc(r.period.range)}</div><div><b>${esc(r.period.label||'Quarter')}:</b> ${esc(r.period.quarterLabel)}</div>`:'<div><b>Report Type:</b> Current inventory snapshot</div>'}</div><div class="meta-right"><div><b>Generated On:</b></div><div>${generatedOn}</div></div></div>${r.stats.length?`<div class="summarylabel">Summary</div><div class="summary">${r.stats.map(s=>`<div><b>${esc(s[0])}:</b> ${esc(s[1])}</div>`).join('')}</div>`:''}<table class="reporttable"><thead><tr>${r.heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${r.data.length?r.data.map(d=>`<tr>${d.map(v=>`<td>${pill(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${r.heads.length}" style="text-align:center;color:#8aa0b9">No records for this period.</td></tr>`}</tbody></table><div class="reportend"><div class="signatures"><div><span>Prepared by:</span><div class="signature">${generatedBy}</div><div class="sigrole">${generatedByRole}</div></div><div><span>Verified by:</span><div class="signature">Alphee F. Lachica</div><div class="sigrole">Director<br>Sports Development Program Office<br>Romblon State University</div></div></div><div class="docfoot"><span>Document ID: ${docId}</span><span>RSU Sports Development Program Office</span><span id="pageCountFoot">Page 1 of 1</span></div></div>`;
       // Same orientation rule as the PDF/Excel exports: landscape when the table has more than 5 columns.
       let pageStyle=document.getElementById('reportPageStyle');
       if(!pageStyle){pageStyle=document.createElement('style');pageStyle.id='reportPageStyle';document.head.appendChild(pageStyle);}
@@ -209,13 +240,14 @@
 
     async function downloadReport(format,ext){
       const kind=type.value,quarter=quarterSel.value,year=yearSel.value;
-      if(!kind||kind==='empty'||!quarter||!year){showToast('Select report type, quarter, and year first.');return}
+      if(!kind||kind==='empty'||(!hasRange()&&(!quarter||!year))){showToast('Select report type, quarter, and year first.');return}
+      if(kind==='overdue'&&(dueFrom.value||dueTo.value)&&!hasRange()){showToast('Enter both a Due From and a Due To date, or clear both.');return}
 
       let res;
       try{
         const token=localStorage.getItem('rsuSdpoToken');
         const headers=token?{Authorization:'Bearer '+token}:{};
-        res=await fetch(`/api/reports/${kind}?quarter=${quarter}&year=${year}&format=${format}`,{headers});
+        res=await fetch(`/api/reports/${kind}?${reportQuery(kind)}&format=${format}`,{headers});
       }catch(err){
         showToast('Could not export report: '+err.message);
         return;
@@ -243,7 +275,7 @@
       const url=URL.createObjectURL(blob);
       const a=document.createElement('a');
       a.href=url;
-      a.download=`${kind}-report-Q${quarter}-${year}.${ext}`;
+      a.download=hasRange()?`${kind}-report-${dueFrom.value}-to-${dueTo.value}.${ext}`:`${kind}-report-Q${quarter}-${year}.${ext}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -260,7 +292,7 @@
     // which was really just a second, less obvious way of the exact same
     // "why does this always show 1st Quarter 2026" complaint the on-load
     // defaults had.
-    document.querySelector('#reset').onclick=()=>{type.value='empty';quarterSel.value='';yearSel.value='';showEmpty()};
+    document.querySelector('#reset').onclick=()=>{type.value='empty';quarterSel.value='';yearSel.value='';collegeSel.value='';dueFrom.value='';dueTo.value='';syncOverdueFilters();showEmpty()};
     document.querySelector('#print').onclick=()=>{
       if(paper.classList.contains('hidden')){showToast('Generate a report first, then Print.');return}
       window.print();
