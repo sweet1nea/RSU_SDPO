@@ -93,7 +93,7 @@
         <article class="detail-card"><h2>Transaction Information</h2><div class="detail-rows">
           <div class="detail-row"><label>Transaction Number</label><strong id="detailNumber"></strong></div>
           <div class="detail-row"><label>Date Requested</label><strong id="detailRequested"></strong></div>
-          <div class="detail-row"><label>Status</label><span class="badge completed">◉ Completed</span></div>
+          <div class="detail-row"><label>Status</label><span class="badge completed" id="detailStatus">◉ Completed</span></div>
         </div></article>
         <article class="detail-card"><h2>Equipment</h2><div class="detail-rows" id="detailItems"></div></article>
         <article class="detail-card"><h2>Activity Information</h2><div class="detail-rows" id="activityRows"></div></article>
@@ -193,6 +193,10 @@
       historyView.classList.add('hidden');
       detailsView.classList.remove('hidden');
       $('detailNumber').textContent='#'+r.id;
+      // The badge used to be fixed markup, so Cancelled / Rejected requests also read "Completed".
+      const statusLabel={completed:'Completed',cancelled:'Cancelled',rejected:'Rejected'}[r.status]||'Completed';
+      $('detailStatus').className='badge '+(r.status||'completed');
+      $('detailStatus').textContent='◉ '+statusLabel;
       $('detailRequested').textContent=r.date;
       // (No #detailReturned element exists in the Transaction Information
       // card — the actual return date is already shown in the Return
@@ -217,13 +221,13 @@
         const conditionColor=worst==='Good'?'var(--color-accent-green-dark)':'#dc2626';
         $('returnRows').innerHTML=`
           <div class="detail-row"><label>Actual Return Date</label><strong>${esc(r.returned||'—')}</strong></div>
-          <div class="detail-row"><label>Returned Condition</label><strong style="color:${conditionColor}">${worst}</strong></div>
+          <div class="detail-row"><label>Returned Condition</label><strong style="color:${conditionColor}">${items.some(i=>i.returnedCondition)?worst:'Not recorded'}</strong></div>
           <div class="detail-row"><label>Return Status</label><strong style="color:${onTime?'var(--color-accent-green-dark)':'#dc2626'}">◉ Returned ${onTime?'On Time':'Late'}</strong></div>`;
       }else{
         returnCard.classList.add('hidden');
       }
 
-      const stepsByStatus={completed:['Submitted','Documents Verified','Approved','Released','Returned','Completed'],cancelled:['Submitted','Cancelled'],rejected:['Submitted','Rejected']};
+      const stepsByStatus={completed:['Submitted','Approved','Released','Returned','Completed'],cancelled:['Submitted','Cancelled'],rejected:['Submitted','Rejected']};
       $('timeline').innerHTML=(stepsByStatus[r.status]||['Submitted']).map((s,i,arr)=>`<div class="step"><div class="dot">✓</div>${s}</div>${i<arr.length-1?'<i class="join"></i>':''}`).join('');
       scrollTo(0,0);
     }
