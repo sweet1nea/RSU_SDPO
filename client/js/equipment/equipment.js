@@ -339,8 +339,8 @@
       : emptyStateTemplate();
 
     toolbarCount.textContent =
-      "Showing " + filtered.length + " of " + state.equipment.length + " items";
-    pageSubtitle.textContent = "Total: " + state.equipment.length + " items";
+      "Showing " + filtered.length + " of " + state.equipment.length + " equipment types";
+    pageSubtitle.textContent = "Total: " + state.equipment.length + " equipment types (each may have several units)";
   }
 
   equipmentGrid.addEventListener("click", function (e) {
@@ -454,7 +454,7 @@
     openConfirm(
       "danger",
       "Delete Equipment?",
-      'Are you sure you want to delete "' + item.name + '" (' + displayId(item) + ")? This action cannot be undone.",
+      'Are you sure you want to delete "' + item.name + '" (' + displayId(item) + ")? This action cannot be undone. Equipment that has borrowing history or units in use cannot be deleted.",
       function () {
         apiFetch("/api/equipment/" + id, { method: "DELETE" })
           .then(function () {
@@ -719,6 +719,13 @@
         showToast("Could not load equipment: " + err.message, "danger");
       });
   }
+
+  // Keep counts current while the page stays open (it had no refresh, so
+  // Available / Borrowed / Reserved went stale). Skipped while a dialog is
+  // open so an edit in progress is never disturbed.
+  setInterval(function () {
+    if (modalStack.length === 0 && !document.hidden) loadEquipment().then(renderGrid).catch(function () {});
+  }, 60000);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
