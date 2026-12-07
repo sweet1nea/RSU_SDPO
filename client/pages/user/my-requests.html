@@ -131,8 +131,9 @@
     const NOTE_BY_STATUS={
       Pending:'Your request is awaiting SDPO review and approval.',
       Acknowledged:'Your request is awaiting SDPO review and approval.',
-      'For Approval':'Your documents were verified. The request is awaiting approval.',
-      Approved:'Approved. Please present your student ID when claiming the equipment.',
+      'For Approval':'Your request is awaiting approval.',
+      Approved:'Approved. Please bring a valid ID and your approved documents when claiming the equipment.',
+      Rejected:'This request was rejected. Please contact the SDPO office for details.',
       Cancelled:'This request was cancelled.'
     };
 
@@ -180,6 +181,8 @@
     const icon=new Proxy(ICONS,{get:(o,k)=>o[k]||'•'});
     // Borrower-facing label: 'Acknowledged' means submitted, awaiting the
     // single SDPO review-and-approval step. 'For Approval' is legacy-only.
+    // A single request is 'Pending'; the filter tab groups them as 'Pending Requests'.
+    const cardLabel=s=>(s==='Acknowledged'||s==='For Approval')?'Pending':s;
     const statusLabel=s=>s==='Acknowledged'?'Pending Requests':s==='For Approval'?'Pending Requests':s;
     const classFor=s=>s.toLowerCase().replace(/\s+/g,'-');
     const countFor=s=>requests.filter(r=>matchesFilter(r,s)).length;
@@ -198,7 +201,7 @@
       cards.innerHTML=rows.length?rows.map(r=>`<article class="request-card">
         <div class="request-card__head">
           <div><div class="request-id">Request #${esc(r.id)}</div><div class="requested-on">Requested: ${esc(r.date)}</div></div>
-          <span class="badge ${r.needsCorrection?'needs-correction':classFor(r.status)}">${r.needsCorrection?'⚠':icon[r.status]} ${r.needsCorrection?'Needs Correction':esc(statusLabel(r.status))}</span>
+          <span class="badge ${r.needsCorrection?'needs-correction':classFor(r.status)}">${r.needsCorrection?'⚠':icon[r.status]} ${r.needsCorrection?'Needs Correction':esc(cardLabel(r.status))}</span>
         </div>
         <div class="request-card__body">
           <div class="field-label">Equipment Requested</div>
@@ -225,7 +228,7 @@
       detailModalTitle.textContent=`Request #${r.id}`;
       detailModalSub.textContent=`Requested: ${r.date}`;
       detailModalBody.innerHTML=`<div class="detail-grid">
-        <div class="detail-field"><small>Status</small><span class="badge ${r.needsCorrection?'needs-correction':classFor(r.status)}">${r.needsCorrection?'⚠':icon[r.status]} ${r.needsCorrection?'Needs Correction':esc(statusLabel(r.status))}</span></div>
+        <div class="detail-field"><small>Status</small><span class="badge ${r.needsCorrection?'needs-correction':classFor(r.status)}">${r.needsCorrection?'⚠':icon[r.status]} ${r.needsCorrection?'Needs Correction':esc(cardLabel(r.status))}</span></div>
         <div class="detail-field"><small>Expected return</small><b>${esc(r.returnDate)}</b></div>
         <div class="detail-field"><small>Purpose</small><b>${esc(r.purpose)}</b></div>
         <div class="detail-field"><small>Total requested</small><b>${r.total} units</b></div>
