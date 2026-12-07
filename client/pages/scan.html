@@ -133,7 +133,7 @@ async function render(){
   // is color-coded so a damaged/lost/under-repair item doesn't read the
   // same as a Good one. Borrower details are still shown only when the
   // item is actually Borrowed, since there's no borrower to show otherwise.
-  const AVAILABILITY_TEXT={Available:'Available to borrow',Borrowed:'Borrowed — not available',Reserved:'Reserved — not available'};
+  const AVAILABILITY_TEXT={Available:'In stock — request it through the borrowing system',Borrowed:'Borrowed — not available',Reserved:'Reserved — not available'};
   const CONDITION_CLASS={Good:'cond-good',Damaged:'cond-bad',Lost:'cond-bad','Under Repair':'cond-warn'};
   const condClass=CONDITION_CLASS[item.condition]||'';
   $('#card').innerHTML=`
