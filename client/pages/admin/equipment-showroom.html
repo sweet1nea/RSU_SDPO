@@ -16,11 +16,13 @@
     .unit-table th{position:sticky;top:0;background:#f8fafc;text-align:left;padding:8px 10px;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:#62748e}
     .unit-table td{padding:8px 10px;border-top:1px solid #f1f5f9}
     .unit-list__divider{font-size:16px;margin:20px 0 8px;padding-top:16px;border-top:2px solid #d0fae5}
+    .equipment-grid--scroll{max-height:calc(100vh - 290px);min-height:320px;overflow-y:auto;padding:4px 6px 8px 0;align-content:start}
+    @media(max-width:760px){.equipment-grid--scroll{max-height:none;overflow:visible}}
     .unit-list__empty{padding:18px;text-align:center;color:#62748e}
   </style>
 </head>
 <body>
-  <div id="app-root" data-pin-list data-page="equipment" data-title="Equipment Showroom" data-subtitle="Manage and track all sports equipment inventory">
+  <div id="app-root" data-page="equipment" data-title="Equipment Showroom" data-subtitle="Manage and track all sports equipment inventory">
     <div class="page-header">
       <p id="pageSubtitle">Total: 0 items</p>
       <button type="button" class="btn btn-primary" id="openAddBtn">
@@ -61,7 +63,7 @@
           <span class="toolbar__count" id="toolbarCount">Showing 0 of 0 items</span>
         </div>
 
-        <div class="equipment-grid pin-list" id="equipmentGrid"></div>
+        <div class="equipment-grid equipment-grid--scroll" id="equipmentGrid"></div>
   </div>
 
   <!-- ---------- Equipment Details modal ---------- -->
