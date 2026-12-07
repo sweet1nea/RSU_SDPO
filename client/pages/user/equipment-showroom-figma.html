@@ -671,7 +671,9 @@
       const banner=$('lateBlockBanner');
       if(!restrictions.length){banner.hidden=true;banner.innerHTML='';return;}
       banner.hidden=false;
-      banner.innerHTML=`<span>⚠</span><div><b>You can't submit a new borrowing request right now</b><ul>${restrictions.map(r=>`<li>${esc(r.message)}</li>`).join('')}</ul></div>`;
+      const REASON={BORROWER_FLAGGED:'Account flagged',PENDING_REPLACEMENT:'Replacement pending',LATE_RETURN:'Overdue equipment',PROFILE_INCOMPLETE:'Profile incomplete'};
+      const why=r=>REASON[r.code]||'Restricted';
+      banner.innerHTML=`<span>⚠</span><div><b>You can't submit a new borrowing request right now: ${esc([...new Set(restrictions.map(why))].join(' · '))}</b><ul>${restrictions.map(r=>`<li><b>${esc(why(r))}.</b> ${esc(r.message)}</li>`).join('')}</ul></div>`;
     }
     function loadEligibility(){
       return apiFetch('/api/borrow/eligibility').then(d=>renderRestrictions(d.restrictions)).catch(()=>{});

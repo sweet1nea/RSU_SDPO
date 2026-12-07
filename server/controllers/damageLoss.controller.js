@@ -6,7 +6,7 @@ const { notifyBorrower } = require('../helpers/notify');
 const { logStatusChange } = require('../helpers/transactionLog');
 
 const { formatDate: fmtDate } = require('../helpers/dateHelper');
-const { txnCode } = require('./borrow.controller');
+const { txnCode, getLateReturnBlock } = require('./borrow.controller');
 const { txnCodeById } = require('../helpers/txnCode');
 
 const INCLUDE = [
@@ -17,7 +17,7 @@ const INCLUDE = [
   { model: User, as: 'verifiedByUser' }
 ];
 
-function serialize(record) {
+function serialize(record, lateBlocks) {
   const txn = record.transaction;
   const borrower = record.borrower;
   return {
@@ -34,6 +34,10 @@ function serialize(record) {
     conditionDetails: record.conditionDetails || (record.incidentType === 'Lost' ? 'N/A' : '—'),
     recordedBy: record.recordedByUser ? record.recordedByUser.username : '—',
     flagged: !!borrower && !!borrower.user && borrower.user.accountStatus === 'Restricted',
+    // Separate from the flag: set when this borrower has equipment overdue past
+    // the grace period (borrow.controller.js#getLateReturnBlock), which also
+    // blocks new requests until that equipment is returned.
+    overdueBlock: (lateBlocks && lateBlocks.get(record.borrowerId)) || null,
     replacementEquipment: record.replacementEquipment,
     replacementDate: record.replacementDate,
     replacementVerifiedBy: record.verifiedByUser ? record.verifiedByUser.username : null,
@@ -44,7 +48,18 @@ function serialize(record) {
 
 exports.list = async (req, res) => {
   const rows = await DamageLossRecord.findAll({ include: INCLUDE, order: [['id', 'DESC']] });
-  res.json({ success: true, data: rows.map(serialize) });
+  const lateBlocks = new Map();
+  for (const id of new Set(rows.map((r) => r.borrowerId).filter(Boolean))) {
+    const block = await getLateReturnBlock(id);
+    if (block) {
+      lateBlocks.set(id, {
+        transactionCode: block.oldestTransactionCode,
+        daysOverdue: block.daysOverdue,
+        count: block.count
+      });
+    }
+  }
+  res.json({ success: true, data: rows.map((r) => serialize(r, lateBlocks)) });
 };
 
 async function loadRecordOr404(id) {

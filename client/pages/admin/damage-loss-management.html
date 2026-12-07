@@ -70,7 +70,7 @@
         <td class="subline">${esc(r.dateReported)}</td>
         <td class="subline">${esc(r.recordedBy)}</td>
         <td><span class="status ${statusClass(r.resolutionStatus)}">${esc(r.resolutionStatus)}</span></td>
-        <td><span class="status ${r.flagged?'flagged':'unflagged'}">${r.flagged?'Flagged (blocked)':'Not flagged'}</span></td>
+        <td style="min-width:180px"><span class="status ${r.flagged?'flagged':'unflagged'}">${r.flagged?'Flagged (blocked)':'Not flagged'}</span>${r.overdueBlock?`<div class="subline" style="white-space:normal;margin-top:4px"><a href="transaction-management.html?group=released&amp;overdue=1" style="color:#c10007;font-weight:600;text-decoration:none">Blocked: overdue ${esc(r.overdueBlock.transactionCode)}${r.overdueBlock.count>1?' +'+(r.overdueBlock.count-1)+' more':''}</a><br>${r.overdueBlock.daysOverdue} day(s) late</div>`:''}</td>
         <td><div class="action-col">${resolutionAction(r)}${flagBtn}</div></td>
       </tr>`;
     }

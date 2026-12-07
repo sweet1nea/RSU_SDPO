@@ -7,7 +7,7 @@
 
 jest.mock('../../models', () => ({
   DamageLossRecord: { findAll: jest.fn(), findByPk: jest.fn(), update: jest.fn(), count: jest.fn() },
-  Transaction: { findByPk: jest.fn(), update: jest.fn() },
+  Transaction: { findByPk: jest.fn(), update: jest.fn(), findAll: jest.fn().mockResolvedValue([]) },
   Borrower: { findByPk: jest.fn() },
   User: {},
   Item: { findByPk: jest.fn() },
@@ -69,6 +69,26 @@ describe('GET /api/damage-loss (list)', () => {
     expect(row).not.toHaveProperty('fee');
     expect(row.transactionCode).toBe('TN5-2026');
     expect(row.dateReported).toBe('Aug 1, 2026');
+  });
+
+  test('shows an overdue block separately from the flag', async () => {
+    const rec = baseRecord();
+    DamageLossRecord.findAll.mockResolvedValueOnce([rec]);
+    Transaction.findAll.mockResolvedValueOnce([
+      { id: 66, borrowerId: rec.borrowerId, expectedReturnDatetime: new Date(Date.now() - 17 * 86400000), createdAt: new Date() }
+    ]);
+    const res = mockRes();
+    await ctrl.list({}, res);
+    const row = res.json.mock.calls[0][0].data[0];
+    expect(row.overdueBlock).toMatchObject({ daysOverdue: 17, count: 1 });
+    expect(row.flagged).toBe(false);
+  });
+
+  test('overdueBlock is null when the borrower has nothing overdue', async () => {
+    DamageLossRecord.findAll.mockResolvedValueOnce([baseRecord()]);
+    const res = mockRes();
+    await ctrl.list({}, res);
+    expect(res.json.mock.calls[0][0].data[0].overdueBlock).toBeNull();
   });
 
   test('the controller no longer exposes a fee-status endpoint', () => {
