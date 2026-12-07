@@ -3,6 +3,8 @@
 const { Op } = require('sequelize');
 const { Equipment, Category, Item, Transaction, TransactionDetail, Borrower, User } = require('../models');
 const { DAY_MS, startOfPhtDay, phtDayKey, phtWeekdayShort, formatDate } = require('../helpers/dateHelper');
+const { formatEquipmentCode } = require('../helpers/equipmentCode');
+const { txnCode } = require('../helpers/txnCode');
 const { termFromQuery, academicYearOptions } = require('../helpers/academicTerm');
 const { STATUS, AWAITING_REVIEW, POST_APPROVAL, OPEN_REQUEST, OUT_WITH_BORROWER } = require('../constants/transactionStatus');
 
@@ -274,4 +276,122 @@ exports.mine = async (req, res) => {
       mine
     }
   });
+};
+
+// ---------------------------------------------------------------------------
+// Unit list behind the four inventory cards on the Dashboard (Total /
+// Available / Borrowed / Overdue). Each card links to the Equipment Showroom
+// with ?view=<name>, which calls this to list the individual units the card
+// is counting, using the same rules as summary() so the list and the number
+// always agree.
+//   total     every unit
+//   available units whose availabilityStatus is Available
+//   borrowed  units whose availabilityStatus is Borrowed
+//   overdue   units on a transaction that is Overdue, or Released and past
+//             its expected return time (same test as overdueCount)
+// Borrowed/overdue rows also carry the borrower and due time of the
+// transaction that has the unit out.
+// ---------------------------------------------------------------------------
+const UNIT_VIEWS = ['total', 'available', 'borrowed', 'overdue'];
+
+function isOverdueTxn(t, now = new Date()) {
+  return (
+    t.transactionStatus === STATUS.OVERDUE ||
+    (t.transactionStatus === STATUS.RELEASED && t.expectedReturnDatetime && new Date(t.expectedReturnDatetime) < now)
+  );
+}
+
+function serializeUnit(item, txn) {
+  const equipment = item.equipment || {};
+  const category = equipment.category ? equipment.category.categoryName : null;
+  const b = txn && txn.borrower;
+  return {
+    id: item.id,
+    code: item.itemCode,
+    equipmentId: item.equipmentId,
+    equipmentCode: formatEquipmentCode(category, equipment.equipmentName, item.equipmentId),
+    equipmentName: equipment.equipmentName || null,
+    category,
+    condition: item.itemCondition,
+    status: item.availabilityStatus,
+    transactionCode: txn ? txnCode(txn) : null,
+    borrowerName: b ? `${b.firstName} ${b.lastName}` : null,
+    collegeOrUnit: b ? b.collegeOrUnit : null,
+    expectedReturnDatetime: txn ? txn.expectedReturnDatetime : null
+  };
+}
+
+exports.units = async (req, res) => {
+  const view = String(req.query.view || 'total').toLowerCase();
+  if (!UNIT_VIEWS.includes(view)) {
+    const err = new Error(`view must be one of: ${UNIT_VIEWS.join(', ')}`);
+    err.statusCode = 400;
+    throw err;
+  }
+  const itemInclude = {
+    model: Item,
+    as: 'item',
+    include: [{ model: Equipment, as: 'equipment', include: [{ model: Category, as: 'category' }] }]
+  };
+
+  let rows;
+  if (view === 'total' || view === 'available') {
+    const items = await Item.findAll({
+      where: view === 'available' ? { availabilityStatus: 'Available' } : {},
+      include: [{ model: Equipment, as: 'equipment', include: [{ model: Category, as: 'category' }] }],
+      order: [['equipmentId', 'ASC'], ['id', 'ASC']]
+    });
+    rows = items.map((i) => serializeUnit(i, null));
+  } else if (view === 'borrowed') {
+    // Same test as the Borrowed card: each unit's own availabilityStatus.
+    // The borrower/due time come from the transaction that has it out.
+    const items = await Item.findAll({
+      where: { availabilityStatus: 'Borrowed' },
+      include: [
+        { model: Equipment, as: 'equipment', include: [{ model: Category, as: 'category' }] },
+        {
+          model: TransactionDetail,
+          as: 'transactionDetails',
+          include: [
+            {
+              model: Transaction,
+              as: 'transaction',
+              where: { transactionStatus: OUT_WITH_BORROWER },
+              required: false,
+              include: [{ model: Borrower, as: 'borrower' }]
+            }
+          ]
+        }
+      ],
+      order: [['equipmentId', 'ASC'], ['id', 'ASC']]
+    });
+    rows = items.map((i) => {
+      const d = (i.transactionDetails || []).find((x) => x.transaction);
+      return serializeUnit(i, d ? d.transaction : null);
+    });
+  } else {
+    // Overdue: the card counts transactions, so list every unit on those
+    // transactions and report both figures.
+    const txns = await Transaction.findAll({
+      where: { transactionStatus: OUT_WITH_BORROWER },
+      include: [
+        { model: Borrower, as: 'borrower' },
+        { model: TransactionDetail, as: 'details', include: [itemInclude] }
+      ]
+    });
+    const now = new Date();
+    rows = [];
+    const overdueTxns = txns.filter((t) => isOverdueTxn(t, now));
+    overdueTxns.forEach((t) =>
+      (t.details || []).forEach((d) => {
+        if (d.item) rows.push(serializeUnit(d.item, t));
+      })
+    );
+    rows.sort((a, b) => String(a.expectedReturnDatetime).localeCompare(String(b.expectedReturnDatetime)));
+    return res.json({
+      success: true,
+      data: { view, count: rows.length, transactionCount: overdueTxns.length, units: rows }
+    });
+  }
+  res.json({ success: true, data: { view, count: rows.length, units: rows } });
 };

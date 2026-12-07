@@ -18,6 +18,8 @@
     .term-stat span{color:#90a1b9;font-size:10px;letter-spacing:.5px;font-weight:700;text-transform:uppercase}
     .term-stat b{font-size:20px;line-height:1.3}
     .term-stat small{color:var(--muted);font-size:11px}
+    /* Cards that link to the list they count (see wireCardLinks below). */
+    [data-href]{cursor:pointer;transition:box-shadow .15s,border-color .15s}[data-href]:hover,[data-href]:focus-visible{border-color:#007a55;box-shadow:0 2px 10px rgba(0,96,69,.15);outline:none}
     @media(max-width:1100px){.term-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:600px){.term-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.chart-card{height:295px}}
@@ -46,6 +48,30 @@
   <script>
     const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const PIE_COLORS=['#006045','#d97706','#155dfc','#7c3aed','#dc2626','#94a3b8'];
+
+
+    // Each card opens the list it counts: the four inventory cards go to the
+    // Equipment Showroom's unit list, the request cards to Transaction
+    // Management (Returned / Active Borrowers have no matching list).
+    function wireCardLinks(){
+      const links=[
+        ['.stats .card:nth-child(1)','equipment-showroom.html?view=total'],
+        ['.stats .card:nth-child(2)','equipment-showroom.html?view=available'],
+        ['.stats .card:nth-child(3)','equipment-showroom.html?view=borrowed'],
+        ['.stats .card:nth-child(4)','equipment-showroom.html?view=overdue'],
+        ['.term-stats .term-stat:nth-child(1)','transaction-management.html'],
+        ['.term-stats .term-stat:nth-child(2)','transaction-management.html?group=pending'],
+        ['.term-stats .term-stat:nth-child(3)','transaction-management.html?group=approved'],
+        ['.term-stats .term-stat:nth-child(4)','transaction-management.html?group=rejected']
+      ];
+      links.forEach(([sel,href])=>{
+        const el=document.querySelector(sel);if(!el)return;
+        el.dataset.href=href;el.tabIndex=0;el.setAttribute('role','link');
+        el.addEventListener('click',()=>{location.href=href});
+        el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();location.href=href}});
+      });
+    }
+    wireCardLinks();
 
     function renderStats(d){
       document.getElementById('statTotal').textContent=d.totalEquipment;

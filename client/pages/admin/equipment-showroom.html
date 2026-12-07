@@ -6,6 +6,18 @@
   <title>Equipment Showroom - RSU-SDPO</title>
   <link rel="stylesheet" href="../../css/shared/app-shell.css" />
   <link rel="stylesheet" href="../../css/main.css" />
+  <style>
+    .unit-list{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin-bottom:8px}
+    .unit-list__head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+    .unit-list__title{margin:0;font-size:18px}.unit-list__sub{margin:2px 0 0;color:#62748e;font-size:13px}
+    .unit-list__actions{display:flex;gap:8px}.unit-list__actions .btn{text-decoration:none;font-size:13px}
+    .unit-list__scroll{max-height:380px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px}
+    .unit-table{width:100%;border-collapse:collapse;font-size:13px}
+    .unit-table th{position:sticky;top:0;background:#f8fafc;text-align:left;padding:8px 10px;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:#62748e}
+    .unit-table td{padding:8px 10px;border-top:1px solid #f1f5f9}
+    .unit-list__divider{font-size:16px;margin:20px 0 8px;padding-top:16px;border-top:2px solid #d0fae5}
+    .unit-list__empty{padding:18px;text-align:center;color:#62748e}
+  </style>
 </head>
 <body>
   <div id="app-root" data-page="equipment" data-title="Equipment Showroom" data-subtitle="Manage and track all sports equipment inventory">
@@ -16,6 +28,22 @@
         Add Equipment
       </button>
     </div>
+        <!-- Unit list opened from a Dashboard card (?view=total|available|borrowed|overdue). -->
+        <section class="unit-list" id="unitList" hidden>
+          <div class="unit-list__head">
+            <div>
+              <h2 class="unit-list__title" id="unitListTitle"></h2>
+              <p class="unit-list__sub" id="unitListSub"></p>
+            </div>
+            <div class="unit-list__actions">
+              <a class="btn btn-secondary" href="dashboard.html">&larr; Back to Dashboard</a>
+              <a class="btn btn-secondary" href="equipment-showroom.html">Close list</a>
+            </div>
+          </div>
+          <div class="unit-list__scroll"><table class="unit-table"><thead id="unitListHead"></thead><tbody id="unitListBody"></tbody></table></div>
+        </section>
+        <h2 class="unit-list__divider" id="unitListDivider" hidden>All Equipment</h2>
+
         <div class="toolbar">
           <div class="search-field">
             <img src="../../assets/icons/icon-search.svg" alt="" />
@@ -231,5 +259,32 @@
   <script src="../../js/shared/api.js"></script>
   <script src="../../js/shared/equipment-ui.js"></script>
   <script src="../../js/equipment/equipment.js"></script>
+  <script>
+    // Dashboard-card deep link: list the units behind the card above the grid.
+    (function(){
+      const view=new URLSearchParams(location.search).get('view');
+      const META={
+        total:{title:'Total Equipment',sub:'Every registered unit'},
+        available:{title:'Available Equipment',sub:'Units ready for borrowing'},
+        borrowed:{title:'Borrowed Equipment',sub:'Units currently with a borrower'},
+        overdue:{title:'Overdue Equipment',sub:'Units on overdue transactions'}
+      };
+      if(!META[view])return;
+      const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const fmt=v=>v?new Date(v).toLocaleString('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'}):'—';
+      const withBorrower=view==='borrowed'||view==='overdue';
+      const cols=['Item Code','Equipment','Category','Condition','Status'].concat(withBorrower?['Borrower','College / Unit','Transaction','Expected Return']:[]);
+      const box=document.getElementById('unitList');
+      document.getElementById('unitListTitle').textContent=META[view].title;
+      document.getElementById('unitListSub').textContent='Loading…';
+      document.getElementById('unitListHead').innerHTML='<tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+      box.hidden=false;document.getElementById('unitListDivider').hidden=false;
+      apiFetch('/api/dashboard/units?view='+view).then(d=>{
+        const extra=d.transactionCount!=null?' · '+d.transactionCount+' transaction'+(d.transactionCount===1?'':'s'):'';
+        document.getElementById('unitListSub').textContent=META[view].sub+' — '+d.count+' unit'+(d.count===1?'':'s')+extra;
+        document.getElementById('unitListBody').innerHTML=d.units.length?d.units.map(u=>'<tr><td>'+esc(u.code)+'</td><td>'+esc(u.equipmentName)+'</td><td>'+esc(u.category)+'</td><td>'+esc(u.condition)+'</td><td>'+esc(u.status)+'</td>'+(withBorrower?'<td>'+esc(u.borrowerName||'—')+'</td><td>'+esc(u.collegeOrUnit||'—')+'</td><td>'+esc(u.transactionCode||'—')+'</td><td>'+fmt(u.expectedReturnDatetime)+'</td>':'')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'" class="unit-list__empty">Nothing to show right now.</td></tr>';
+      }).catch(e=>{document.getElementById('unitListSub').textContent='Could not load the list: '+e.message});
+    })();
+  </script>
 </body>
 </html>
