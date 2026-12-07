@@ -19,7 +19,7 @@
 </head>
 <body>
   <div id="app-root" data-pin-list data-page="damage-loss" data-title="Damage and Loss Record Management" data-subtitle="Track and manage equipment damage and loss incidents">
-    <section class="page-head"><div class="stats"><div class="stat red"><span class="big-dot"></span><span id="flagged-count">0 Flagged</span></div><div class="stat amber"><span class="big-dot"></span><span id="damaged-count">0 Damaged</span></div><div class="stat red"><span class="big-dot"></span><span id="lost-count">0 Lost</span></div></div></section>
+    <section class="page-head"><div class="stats"><div class="stat red"><span class="big-dot"></span><span id="flagged-count">0 Flagged</span></div><a class="stat red" id="blocked-stat" href="transaction-management.html?group=released&amp;overdue=1" style="text-decoration:none" title="Borrowers blocked from new requests because equipment is overdue. Open the overdue transactions."><span class="big-dot"></span><span id="blocked-count">0 Overdue-blocked</span></a><div class="stat amber"><span class="big-dot"></span><span id="damaged-count">0 Damaged</span></div><div class="stat red"><span class="big-dot"></span><span id="lost-count">0 Lost</span></div></div></section>
     <section class="records-card pin-list" aria-label="Damage and loss records"><table class="records-table"><thead><tr><th>Borrower</th><th>Txn ID / Type</th><th>Equipment</th><th>Condition Details</th><th>Date Reported</th><th>Recorded By</th><th>Resolution Status</th><th>Account</th><th>Actions</th></tr></thead><tbody id="records-body">
     </tbody></table></section>
   </div>
@@ -46,6 +46,7 @@
     let records=[];
     function updateStats(){
       document.getElementById('flagged-count').textContent=records.filter(r=>r.flagged).length+' Flagged';
+      document.getElementById('blocked-count').textContent=new Set(records.filter(r=>r.overdueBlock).map(r=>r.borrowerId)).size+' Overdue-blocked';
       document.getElementById('damaged-count').textContent=records.filter(r=>r.incidentType==='Damaged').length+' Damaged';
       document.getElementById('lost-count').textContent=records.filter(r=>r.incidentType==='Lost').length+' Lost';
     }

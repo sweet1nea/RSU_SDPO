@@ -22,6 +22,7 @@ function serialize(record, lateBlocks) {
   const borrower = record.borrower;
   return {
     id: record.id,
+    borrowerId: record.borrowerId,
     transactionId: txn ? txn.id : record.transactionId,
     transactionCode: txn ? txnCode(txn) : '—',
     borrowerName: borrower ? `${borrower.firstName} ${borrower.lastName}` : 'Unknown Borrower',

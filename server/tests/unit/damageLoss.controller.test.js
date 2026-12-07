@@ -81,6 +81,7 @@ describe('GET /api/damage-loss (list)', () => {
     await ctrl.list({}, res);
     const row = res.json.mock.calls[0][0].data[0];
     expect(row.overdueBlock).toMatchObject({ daysOverdue: 17, count: 1 });
+    expect(row.borrowerId).toBe(3);
     expect(row.flagged).toBe(false);
   });
 
