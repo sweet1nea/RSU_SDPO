@@ -293,18 +293,18 @@
   </style>
 </head>
 <body>
-  <div id="app-root" data-role="user" data-page="user-equipment" data-title="Equipment Showroom" data-subtitle="Browse and request sports equipment. Check real-time availability.">
+  <div id="app-root" data-role="user" data-page="user-equipment" data-title="Equipment Showroom" data-subtitle="Browse and request sports equipment. Availability refreshes every minute.">
     <section class="welcome">
-      <div class="live"><i></i>LIVE CATALOG</div>
+      <div class="live"><i></i>CATALOG</div>
       <h2 id="welcomeName">Welcome back.</h2>
-      <p>Browse real-time equipment availability and submit your borrowing request in minutes.</p>
+      <p>Browse equipment availability (refreshed every minute) and submit your borrowing request in minutes.</p>
     </section>
 
     <div class="late-block-banner" id="lateBlockBanner" hidden></div>
 
     <section class="stats">
       <article class="stat-card"><div class="stat-head"><span class="stat-label">TOTAL EQUIPMENT (UNITS)</span><span class="metric-icon mint">▣</span></div><div class="stat-value" id="statTotal">—</div></article>
-      <article class="stat-card"><div class="stat-head"><span class="stat-label">AVAILABLE NOW</span><span class="metric-icon blue">✓</span></div><div class="stat-value" id="statAvailable">—</div></article>
+      <article class="stat-card"><div class="stat-head"><span class="stat-label">UNITS ON THE SHELF</span><span class="metric-icon blue">✓</span></div><div class="stat-value" id="statAvailable">—</div></article>
       <article class="stat-card"><div class="stat-head"><span class="stat-label">CATEGORIES</span><span class="metric-icon yellow">▤</span></div><div class="stat-value" id="statCategories">—</div></article>
     </section>
 
@@ -398,7 +398,7 @@
               <li><b>Step 1:</b><span>Acknowledge the Borrowing Sports Equipment Form.</span></li>
               <li><b>Step 2:</b><span>Fill out the digital Borrowing Sports Equipment Form.</span></li>
               <li><b>Step 3:</b><span>Submit the completed Borrowing Sports Equipment Form for review.</span></li>
-              <li><b>Step 4:</b><span>Await approval from the Director, SDPO.</span></li>
+              <li><b>Step 4:</b><span>Await approval from SDPO (the Director or authorized SDPO staff).</span></li>
               <li><b>Step 5:</b><span>Wait for the release of the equipment.</span></li>
             </ol>
           </div>
@@ -418,7 +418,7 @@
             </ol>
           </div>
         </div>
-        <p class="wizard-privacy">This is a computer-generated Borrowing Sports Equipment Form. All data collected complies with the Data Privacy Act of 2012 (Republic Act No. 10173). Personal information is used solely for equipment accountability and office operations. The system applies encryption and access controls to protect borrower data from unauthorized access.</p>
+        <p class="wizard-privacy">This is a computer-generated Borrowing Sports Equipment Form. All data collected complies with the Data Privacy Act of 2012 (Republic Act No. 10173). Personal information is used solely for equipment accountability and office operations. The system uses access controls, secure (HTTPS) connections and private file storage to protect borrower data from unauthorized access.</p>
         <div class="wizard-card">
           <div class="wizard-card__head"><h3>Acknowledgement</h3></div>
           <label style="display:flex;gap:12px;align-items:flex-start;font-size:13px;color:#374151;cursor:pointer">
@@ -708,7 +708,7 @@
       Student:{needsValidId:false,docLabel:'Authorization Letter',docHint:'An authorization letter signed by your adviser or faculty member.'},
       External:{needsValidId:true,docLabel:'Approved Proposal / Request Letter',docHint:'An approved proposal or request letter for this borrowing.'}
     };
-    const DOC_REQ_DEFAULT={needsValidId:true,docLabel:'Approved Proposal / Authorization',docHint:'Images (JPG, PNG, WEBP) or PDF/DOCX — max 10MB.'};
+    const DOC_REQ_DEFAULT={needsValidId:true,docLabel:'Approved Proposal / Authorization',docHint:'Images (JPG, PNG, WEBP) or PDF/DOCX — max 2MB.'};
     let docReq=DOC_REQ_DEFAULT;
 
     function applyDocRequirements(borrowerCategory){
