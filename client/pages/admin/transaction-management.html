@@ -261,9 +261,9 @@
     function updateSummaryCards(){
       const today=phDayKey(Date.now());
       document.getElementById('countPending').textContent=txns.filter(t=>PENDING_STATUSES.includes(t.status)).length;
-      // Released counts ONLY Released; Overdue counts ONLY Overdue (an overdue transaction is
-      // never also counted as released), so each card matches its status filter.
-      document.getElementById('countReleased').textContent=txns.filter(t=>t.status==='Released').length;
+      // An Overdue transaction is still a Released one (equipment still out, just past due),
+      // so Released Equipment counts both; the Overdue card counts only the late ones.
+      document.getElementById('countReleased').textContent=txns.filter(t=>RELEASED_STATUSES.includes(t.status)).length;
       document.getElementById('countOverdue').textContent=txns.filter(t=>t.status==='Overdue').length;
       document.getElementById('countApprovedToday').textContent=txns.filter(t=>t.timestamps&&t.timestamps.approved&&phDayKey(t.timestamps.approved)===today).length;
     }
@@ -967,10 +967,12 @@ let toastTimer;function toast(msg){let el=document.getElementById('toast');el.te
     // Deep links from the Dashboard cards: ?status=<one status> pre-selects the
     // Status filter; ?group=pending|approved|rejected narrows to the statuses
     // that card counts (same lists as the dashboard figures).
+    const RELEASED_STATUSES=['Released','Overdue'];
     const DASH_GROUPS={
       pending:{label:'Pending Requests',statuses:['Pending','Acknowledged','For Review','For Approval']},
       approved:{label:'Approved requests',statuses:['Approved','Released','Returned','Overdue','For Resolution','Replacement','Resolved','Completed']},
-      rejected:{label:'Rejected requests',statuses:['Rejected']}
+      rejected:{label:'Rejected requests',statuses:['Rejected']},
+      released:{label:'Released equipment (includes overdue, which is still released)',statuses:['Released','Overdue']}
     };
     let statusGroup=null;
     const searchInput=document.getElementById('search'),statusFilter=document.getElementById('statusFilter'),borrowerTypeFilter=document.getElementById('borrowerTypeFilter'),categoryFilter=document.getElementById('categoryFilter'),overdueBtn=document.getElementById('overdueOnlyBtn');
@@ -978,7 +980,7 @@ let toastTimer;function toast(msg){let el=document.getElementById('toast');el.te
       const q=searchInput.value.toLowerCase();
       const rows=txns.filter(t=>
         (!q||(Object.values(t).filter(v=>typeof v!=='object').join(' ')+' '+t.items.map(it=>(it.code||'')+' '+it.name).join(' ')).toLowerCase().includes(q))&&
-        (!statusFilter.value||t.status===statusFilter.value)&&
+        (!statusFilter.value||t.status===statusFilter.value||(statusFilter.value==='Released'&&t.status==='Overdue'))&&
         (!statusGroup||statusGroup.includes(t.status))&&
         (!borrowerTypeFilter.value||t.type===borrowerTypeFilter.value)&&
         (!categoryFilter.value||t.category===categoryFilter.value)&&
@@ -993,6 +995,7 @@ let toastTimer;function toast(msg){let el=document.getElementById('toast');el.te
     apiFetch('/api/categories').then(rows=>{categoryFilter.insertAdjacentHTML('beforeend',rows.map(c=>`<option>${esc(c.categoryName)}</option>`).join(''))}).catch(()=>{});
     (function applyDashboardLink(){
       const qs=new URLSearchParams(location.search),g=DASH_GROUPS[qs.get('group')],st=qs.get('status');
+      if(qs.get('overdue')==='1'){overdueOnly=true;overdueBtn.classList.add('active');overdueBtn.setAttribute('aria-pressed','true')}
       if(st&&[...statusFilter.options].some(o=>o.value===st))statusFilter.value=st;
       if(g){
         statusGroup=g.statuses;

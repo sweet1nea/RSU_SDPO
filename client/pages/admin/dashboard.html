@@ -50,15 +50,16 @@
     const PIE_COLORS=['#006045','#d97706','#155dfc','#7c3aed','#dc2626','#94a3b8'];
 
 
-    // Each card opens the list it counts: the four inventory cards go to the
-    // Equipment Showroom's unit list, the request cards to Transaction
-    // Management (Returned / Borrowers This Term have no matching list).
+    // Each card opens the list it counts: Total / Available open the Equipment
+    // Showroom's unit list; Borrowed and Overdue open the Released transactions
+    // (an overdue transaction is still a released one); the request cards open
+    // Transaction Management (Returned / Borrowers This Term have no matching list).
     function wireCardLinks(){
       const links=[
         ['.stats .card:nth-child(1)','equipment-showroom.html?view=total'],
         ['.stats .card:nth-child(2)','equipment-showroom.html?view=available'],
-        ['.stats .card:nth-child(3)','equipment-showroom.html?view=borrowed'],
-        ['.stats .card:nth-child(4)','equipment-showroom.html?view=overdue'],
+        ['.stats .card:nth-child(3)','transaction-management.html?group=released'],
+        ['.stats .card:nth-child(4)','transaction-management.html?group=released&overdue=1'],
         ['.term-stats .term-stat:nth-child(1)','transaction-management.html'],
         ['.term-stats .term-stat:nth-child(2)','transaction-management.html?group=pending'],
         ['.term-stats .term-stat:nth-child(3)','transaction-management.html?group=approved'],
