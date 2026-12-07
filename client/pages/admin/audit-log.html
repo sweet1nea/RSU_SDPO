@@ -42,8 +42,8 @@
   </style>
 </head>
 <body>
-  <div id="app-root" data-page="audit-log" data-title="Audit Log" data-subtitle="History of every transaction status change across the system">
-    <section class="page-head"><p>Most recent 200 status changes, newest first.</p></section>
+  <div id="app-root" data-page="audit-log" data-title="Audit Log" data-subtitle="Transaction status changes only (latest 200) — equipment, account and login changes are not recorded here">
+    <section class="page-head"><p>Most recent 200 transaction status changes, newest first. Click a transaction number to open that transaction.</p></section>
     <section class="records-card" aria-label="Audit log"><table class="records-table"><thead><tr><th>Transaction No.</th><th>Date / Time</th><th>Status Change</th><th>Remarks</th></tr></thead><tbody id="records-body"></tbody></table></section>
   </div>
   <div id="txnOverview" class="overlay" aria-hidden="true">
