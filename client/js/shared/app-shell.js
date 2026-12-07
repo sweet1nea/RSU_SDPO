@@ -541,7 +541,7 @@
 
   // --- Assemble shell ---
   var contentWrap = document.createElement('div');
-  contentWrap.className = 'content';
+  contentWrap.className = 'content' + (root.hasAttribute('data-pin-list') ? ' pin-top' : '');
   while (root.firstChild) contentWrap.appendChild(root.firstChild);
 
   var mainEl = document.createElement('main');

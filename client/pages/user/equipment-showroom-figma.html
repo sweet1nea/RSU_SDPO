@@ -290,6 +290,7 @@
       .stat-value{font-size:17px;line-height:1.3;margin-top:5px}
       .wizard-grid-2{grid-template-columns:1fr}.wizard-progress{overflow-x:auto;justify-content:flex-start}.wizard-connector{width:32px}.wizard-shell{padding:52px 16px 32px}.equip-row{flex-wrap:wrap}
     }
+  .content:has(.sticky-filter){padding-top:0}.content:has(.sticky-filter)>.welcome{margin-top:16px}.sticky-filter{position:sticky;top:0;z-index:15;box-shadow:0 6px 14px rgba(15,23,42,.08)}@media(max-width:760px){.sticky-filter{position:static;box-shadow:none}}
   </style>
 </head>
 <body>
@@ -327,7 +328,7 @@
       </div>
     </section>
 
-    <section class="toolbar" aria-label="Equipment filters">
+    <section class="toolbar sticky-filter" aria-label="Equipment filters">
       <div class="search-field">
         <img src="../../assets/icons/icon-search.svg" alt="">
         <input type="text" id="searchInput" placeholder="Search equipment name or ID..." autocomplete="off">
@@ -339,7 +340,7 @@
         </button>
         <div class="category-select__panel" id="categoryPanel" role="listbox" hidden></div>
       </div>
-      <span class="toolbar__count" id="toolbarCount">Showing 0 of 0 items</span>
+      <span class="toolbar__count" id="toolbarCount">Showing 0 of 0 equipment types</span>
     </section>
 
     <section class="equipment-grid" id="grid" aria-live="polite"></section>
@@ -656,7 +657,7 @@
     function render(){
       const q=searchInput.value.trim().toLowerCase();
       const shown=products.filter(p=>(category==='All Categories'||p.category===category)&&(!q||p.name.toLowerCase().includes(q)||displayId(p).toLowerCase().includes(q)));
-      toolbarCount.textContent=`Showing ${shown.length} of ${products.length} items`;
+      toolbarCount.textContent=`Showing ${shown.length} of ${products.length} equipment types`;
       grid.innerHTML=shown.length?shown.map(cardTemplate).join(''):'<div class="empty-state"><img src="../../assets/icons/icon-search.svg" alt="" style="width:32px;height:32px;opacity:.5"><p class="empty-state__title">No equipment found</p><p>Try adjusting your search term or category filter.</p></div>';
     }
     searchInput.addEventListener('input',render);

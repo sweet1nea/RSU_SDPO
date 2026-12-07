@@ -194,3 +194,12 @@ main{
 .signout-btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .signout-btn:disabled{opacity:.6;cursor:default}
 @media (max-width:420px){.signout-actions{flex-direction:column-reverse}.signout-btn{width:100%}}
+
+/* Pages marked data-pin-list keep everything above the list fixed: only the
+   element with class .pin-list scrolls (its table header / calendar can stay
+   pinned inside it). Small screens fall back to normal page scrolling. */
+.content.pin-top{display:flex;flex-direction:column;overflow:hidden}
+.content.pin-top>*{flex-shrink:0}
+.content.pin-top>.pin-list{flex:1 1 auto;min-height:0;overflow:auto}
+.pin-list table thead th{position:sticky;top:0;z-index:2;background:var(--softline,#f1f5f9)}
+@media(max-width:760px){.content.pin-top{display:block;overflow:visible}.content.pin-top>.pin-list{overflow:visible}}

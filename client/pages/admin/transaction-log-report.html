@@ -12,7 +12,7 @@
     .page-head{margin-bottom:20px}
     .page-head h1{font-size:22px;margin:0 0 4px}
     .page-head p{color:var(--muted);font-size:13px;margin:0}
-    .log-grid{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+    .log-grid .cal-card{position:sticky;top:0}.log-grid{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
     @media(max-width:820px){.log-grid{grid-template-columns:1fr}}
     .cal-card{background:var(--page);border:1px solid var(--line);border-radius:16px;padding:20px}
     .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:8px}
@@ -53,9 +53,9 @@
   </style>
 </head>
 <body>
-  <div id="app-root" data-page="reports" data-title="Transaction Log Report" data-subtitle="Calendar view of all system transactions">
+  <div id="app-root" data-pin-list data-page="reports" data-title="Transaction Log Report" data-subtitle="Calendar view of all system transactions">
     <a class="back-link" href="reports-analytics.html">‹ Back to Reports</a>
-    <section class="log-grid">
+    <section class="log-grid pin-list">
       <article class="detail-card" id="detailCard">
         <div class="detail-empty"><span class="icon">▤</span><b>Loading transaction log…</b><p>The full log for this month will appear here.</p></div>
       </article>
