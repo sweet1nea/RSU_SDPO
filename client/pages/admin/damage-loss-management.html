@@ -43,7 +43,21 @@
     .sv-btn{border:0;border-radius:8px;background:#006045;color:#fff;font-weight:600;font-size:13px;padding:9px 16px;cursor:pointer;min-height:40px}
     .sv-btn:disabled{background:#cbd5e1;cursor:not-allowed}
     .sv-btn.alt{background:#334155}.sv-btn.purple{background:#7c3aed}
-    @media(max-width:650px){.sv-row{grid-template-columns:1fr}}
+    .sv-ctl{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+    .sv-scan{border:1px solid #006045;background:#ecfdf5;color:#006045;border-radius:8px;font-weight:600;font-size:12px;padding:0 12px;min-height:34px;cursor:pointer;white-space:nowrap}
+    .sv-scan[hidden]{display:none}
+    .sv-scan.done{background:#d1fae5;border-color:#6ee7b7;color:#166534;cursor:default}
+    :root[data-theme="dark"] .sv{background:#1a2438;color:#cbd5e6}
+    :root[data-theme="dark"] .sv-head h2,:root[data-theme="dark"] .sv-box h3,:root[data-theme="dark"] .sv-choice b{color:#e2e8f3}
+    :root[data-theme="dark"] .sv-head p,:root[data-theme="dark"] .sv-note,:root[data-theme="dark"] .sv-row small,:root[data-theme="dark"] .sv-choice span{color:#97a6bf}
+    :root[data-theme="dark"] .sv-row,:root[data-theme="dark"] .sv-row>div:first-child{color:#e2e8f3}
+    :root[data-theme="dark"] .sv-box,:root[data-theme="dark"] .sv-choice{background:rgba(255,255,255,.04);border-color:rgba(148,163,184,.25)}
+    :root[data-theme="dark"] .sv-row select,:root[data-theme="dark"] .sv-row input{background:#243049;color:#e2e8f3;border-color:rgba(148,163,184,.3)}
+    :root[data-theme="dark"] .sv-x{background:#243049;color:#e2e8f3}
+    :root[data-theme="dark"] .sv-scan{background:rgba(16,185,129,.15);color:#6ee7b7;border-color:rgba(16,185,129,.4)}
+    :root[data-theme="dark"] .sv-scan.done{background:rgba(16,185,129,.28);color:#a7f3d0}
+    :root[data-theme="dark"] .sv-btn:disabled{background:#33425f;color:#7d8ba3}
+    @media(max-width:650px){.sv-row{grid-template-columns:1fr}.sv-ctl{justify-content:flex-start}}
   </style>
 </head>
 <body>
@@ -62,6 +76,9 @@
   <script src="../../js/shared/api.js"></script>
   <script src="../../js/shared/app-shell.js"></script>
   <script src="../../js/shared/confirm-dialog.js"></script>
+  <script src="../../js/vendor/jsQR.js"></script>
+  <script src="../../js/shared/qr-decode.js"></script>
+  <script src="../../js/shared/qr-scan-dialog.js"></script>
   <script>
     const toast=document.getElementById('toast'); let timer;
     function showToast(message){toast.textContent=message;toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2200)}
@@ -96,7 +113,7 @@
       const toSettle=ids.filter(id=>{const st=stateOf(id);return st.openDamage||st.overdue}).length;
       const flagged=ids.filter(id=>stateOf(id).flagged).length;
       const blocked=new Set(records.filter(r=>r.overdueBlock).map(r=>r.borrowerId)).size;
-      const cards=[['To settle',toSettle,'amber'],['Flagged',flagged,'red'],['Overdue-blocked',blocked,'red'],
+      const cards=[['Borrowers to settle',toSettle,'amber'],['Flagged',flagged,'red'],['Overdue-blocked',blocked,'red'],
         ['Damaged',records.filter(r=>r.incidentType==='Damaged').length,'purple'],['Lost',records.filter(r=>r.incidentType==='Lost').length,'gray']];
       document.getElementById('summary').innerHTML=cards.map(c=>`<div class="summary-card tone-${c[2]}"><span>${esc(c[0])}</span><b>${c[1]}</b></div>`).join('');
     }
@@ -194,7 +211,7 @@
           const btn={submit:['Submit Replacement','replace'],verify:['Verify Replacement','verify'],resolve:['Mark Resolved','resolve']}[x.nextStep];
           return `<div class="sv-box"><div class="sv-row"><div><b>${esc(x.equipmentName)}</b> <span class="label ${labelClass(x.incidentType)}">${esc(x.incidentType)}</span><small>${esc(x.itemCode)} · ${esc(x.transactionCode)} · ${esc(x.resolutionStatus)}${x.replacementEquipment?' · Replacement: '+esc(x.replacementEquipment):''}</small></div>${btn?`<button type="button" class="action ${btn[1]}" data-step="${x.nextStep}" data-id="${x.recordId}">${btn[0]}</button>`:''}</div></div>`}).join('');
       }else if(key==='overdue'){
-        html='<p class="sv-note">Overdue clears when the equipment is returned. Record the condition of each item, then confirm the return.</p>'+d.overdue.map(t=>`<div class="sv-box" data-txn="${t.transactionId}"><h3>${esc(t.transactionCode)} · ${t.daysOverdue} day(s) late</h3>${t.items.map(i=>`<div class="sv-row"><div>${esc(i.equipmentName)}<small>${esc(i.itemCode)}</small></div><select data-code="${esc(i.itemCode)}" aria-label="Condition of ${esc(i.itemCode)}"><option value="">— choose —</option><option>Good</option><option>Damaged</option><option>Lost</option></select></div>`).join('')}<div class="sv-row"><input type="text" placeholder="Notes (optional)" maxlength="200" aria-label="Return notes"><button type="button" class="sv-btn" data-return="${t.transactionId}" disabled>Record return</button></div></div>`).join('');
+        html='<p class="sv-note">Overdue clears when the equipment is returned. Choose the condition of each item. Items in Good condition must be scanned first; damaged or lost items restrict the account again until replaced.</p>'+d.overdue.map(t=>`<div class="sv-box" data-txn="${t.transactionId}"><h3>${esc(t.transactionCode)} · ${t.daysOverdue} day(s) late</h3>${t.items.map(i=>`<div class="sv-row sv-item"><div>${esc(i.equipmentName)}<small>${esc(i.itemCode)}</small></div><div class="sv-ctl"><select data-code="${esc(i.itemCode)}" data-name="${esc(i.equipmentName)}" aria-label="Condition of ${esc(i.itemCode)}"><option value="">— choose —</option><option>Good</option><option>Damaged</option><option>Lost</option></select><button type="button" class="sv-scan" hidden data-scan="${esc(i.itemCode)}">Scan QR</button></div></div>`).join('')}<div class="sv-row"><input type="text" placeholder="Notes (optional)" maxlength="200" aria-label="Return notes"><button type="button" class="sv-btn" data-return="${t.transactionId}" disabled>Record return</button></div></div>`).join('');
       }else{
         html=`<p class="sv-note">There is no open damage/loss record or overdue transaction behind this flag.</p><button type="button" class="sv-btn alt" id="svLift">Lift flag</button>`;
       }
@@ -203,7 +220,22 @@
       sbody.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>runStep(b.dataset.step,Number(b.dataset.id)));
       sbody.querySelectorAll('[data-txn]').forEach(box=>{
         const btn=box.querySelector('[data-return]'),sels=[...box.querySelectorAll('select')];
-        sels.forEach(sel=>sel.onchange=()=>{btn.disabled=sels.some(x=>!x.value)});
+        // An item returned in Good condition must be scanned first. Damaged or Lost items
+        // are not scanned (a lost unit cannot be) and go straight to a damage/loss record.
+        const scanBtn=sel=>box.querySelector(`[data-scan="${CSS.escape(sel.dataset.code)}"]`);
+        const refresh=()=>{
+          sels.forEach(sel=>{const sb=scanBtn(sel);sb.hidden=sel.value!=='Good'});
+          btn.disabled=sels.some(x=>!x.value||(x.value==='Good'&&!scanBtn(x).classList.contains('done')));
+        };
+        sels.forEach(sel=>{
+          sel.onchange=refresh;
+          const sb=scanBtn(sel);
+          sb.onclick=async()=>{
+            if(sb.classList.contains('done'))return;
+            const ok=await RsuScanDialog.scan({title:sel.dataset.name,expected:sel.dataset.code});
+            if(ok){sb.classList.add('done');sb.textContent='✓ Scanned';refresh()}
+          };
+        });
         btn.onclick=()=>recordReturn(Number(box.dataset.txn),sels,box.querySelector('input').value.trim());
       });
       const lift=document.getElementById('svLift');if(lift)lift.onclick=liftFlag;
