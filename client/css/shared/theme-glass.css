@@ -295,26 +295,26 @@ html,body{max-width:100%}
 body{overflow-x:clip}
 @media (max-width:900px){.app{min-height:100vh;min-height:100dvh}}
 
-/* ---- Admin tables: one line per row; long text is cut with an ellipsis (full text on hover) ---- */
-.txn-table td,.records-table td{white-space:nowrap}
-.txn-table td.purpose{max-width:170px;overflow:hidden;text-overflow:ellipsis}
-.txn-table td>b{display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis}
-.records-table td.clip{max-width:210px}
-.records-table td.clip>div{overflow:hidden;text-overflow:ellipsis}
-.records-table .person-name,.records-table .person-meta{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.records-table .record-id{white-space:nowrap}
-.records-table .status{white-space:nowrap}
-/* Slightly tighter columns so the tables fit a 1440px screen without sideways scrolling */
-.txn-table th,.txn-table td{padding-left:7px;padding-right:7px}
-.txn-table td.purpose{max-width:140px}
-.txn-table td>b{max-width:150px}
-.records-table th,.records-table td{padding-left:8px;padding-right:8px}
-.records-table td.clip{max-width:170px}
-.records-table .person-name,.records-table .person-meta{max-width:160px}
-.records-table td:last-child{min-width:0}
-.records-table th{white-space:normal;line-height:1.2}
-.records-table td.clip{max-width:150px}
-.records-table .person-name,.records-table .person-meta{max-width:150px}
-.records-table td:nth-child(8){min-width:0}
-.records-table th,.records-table td{padding-left:6px;padding-right:6px}
-.txn-table th,.txn-table td{padding-left:6px;padding-right:6px}
+/* ---- Admin tables: roomy columns, text wraps instead of being cut, nothing touches the edges ---- */
+.txn-table,.records-table{table-layout:auto}
+.txn-table th,.txn-table td{padding-left:14px;padding-right:14px}
+.txn-table th:first-child,.txn-table td:first-child{padding-left:22px}
+.txn-table th:last-child,.txn-table td:last-child{padding-right:22px}
+.txn-table td.purpose{min-width:200px;max-width:280px;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.txn-table td:nth-child(3){min-width:150px}
+.txn-table td:nth-child(5){min-width:190px;white-space:normal;line-height:1.45}
+.txn-table td>b{display:block;max-width:none}
+.records-table th,.records-table td{padding-left:14px;padding-right:14px}
+.records-table th:first-child,.records-table td:first-child{padding-left:22px}
+.records-table th:last-child,.records-table td:last-child{padding-right:22px}
+.records-table th{white-space:normal;line-height:1.25}
+.records-table td{white-space:normal;line-height:1.4}
+.records-table td:first-child{min-width:260px}
+.records-table td.clip{min-width:170px;max-width:240px}
+.records-table td.clip>div{white-space:normal}
+.records-table td:nth-child(4){min-width:210px}
+.records-table .person-name,.records-table .person-meta{max-width:none;white-space:normal;overflow:visible}
+.records-table .record-id,.records-table .status,.records-table .label,.records-table td:nth-child(5){white-space:nowrap}
+.records-table td:nth-child(8){min-width:170px}
+.records-table .action,.records-table .action-col{white-space:nowrap}
+.records-table td:last-child{min-width:130px}

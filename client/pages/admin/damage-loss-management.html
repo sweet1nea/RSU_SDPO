@@ -136,10 +136,10 @@
       if(open||(first&&!anyOpen&&st.flagged))actions=`<button class="action settle" onclick="openSettle(${r.borrowerId})">Settle</button>`;
       else if(first&&!anyOpen&&!st.flagged&&r.kind!=='overdue')actions=`<button class="action flag ghost" onclick="manualFlag(${r.id})">Flag manually</button>`;
       return `<tr>
-        <td><div class="borrower"><span class="avatar">${initials(r.borrowerName)}</span><div><div class="person-name">${esc(r.borrowerName)}</div><div class="person-meta" title="${esc(r.borrowerMeta)}">${esc(shortMeta(r.borrowerMeta))}</div></div></div></td>
+        <td><div class="borrower"><span class="avatar">${initials(r.borrowerName)}</span><div><div class="person-name">${esc(r.borrowerName)}</div><div class="person-meta" title="${esc(r.borrowerMeta)}">${esc(r.borrowerMeta)}</div></div></div></td>
         <td><div class="record-id">${esc(r.transactionCode||'')}</div><span class="label ${labelClass(r.incidentType)}">${esc(r.incidentType)}</span></td>
         <td class="clip"><div title="${esc(r.equipmentName)}">${esc(r.equipmentName)}</div><div class="subline">${esc(r.itemCode)} · ${esc(r.categoryName)}</div></td>
-        <td class="clip" title="${esc(r.conditionDetails)}${r.replacementEquipment?' · Replacement: '+esc(r.replacementEquipment):''}">${esc(r.conditionDetails)}${r.replacementEquipment?`<div class="subline">Replacement: ${esc(r.replacementEquipment)} (${esc(r.replacementDate||'')})</div>`:''}</td>
+        <td>${esc(r.conditionDetails)}${r.replacementEquipment?`<div class="subline">Replacement: ${esc(r.replacementEquipment)} (${esc(r.replacementDate||'')})</div>`:''}</td>
         <td class="subline">${esc(r.dateReported)}</td>
         <td class="subline">${esc(r.recordedBy)}</td>
         <td><span class="status ${statusClass(r.resolutionStatus)}">${esc(r.resolutionStatus)}</span></td>
