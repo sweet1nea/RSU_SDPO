@@ -265,3 +265,18 @@ button.is-busy::before{content:"";display:inline-block;width:12px;height:12px;ma
 :root[data-theme="dark"] .borrow-flow [style*="color:#62748e"],
 :root[data-theme="dark"] .borrow-flow [style*="color:#9ca3af"]{color:#97a6bf!important}
 :root[data-theme="dark"] .borrow-flow :is(.wizard-summary-field div,.review-row,.review-value,.success-card,.success-card *){color:#d5deee}
+
+/* Dark mode: deep reds and ambers set inline become readable on dark surfaces */
+:root[data-theme="dark"] [style*="color:#c10007"],
+:root[data-theme="dark"] [style*="color:#dc2626"],
+:root[data-theme="dark"] [style*="color:#b91c1c"]{color:#ff8a8f!important}
+:root[data-theme="dark"] [style*="color:#d97706"]{color:#fbbf4a!important}
+:root[data-theme="dark"] [style*="color:#00865d"]{color:#34d399!important}
+
+/* Dark mode: summary cards use muted tinted surfaces instead of bright pastels */
+:root[data-theme="dark"] .summary-card.tone-amber{background:rgba(245,158,11,.16);color:#fcd34d}
+:root[data-theme="dark"] .summary-card.tone-green{background:rgba(16,185,129,.16);color:#6ee7b7}
+:root[data-theme="dark"] .summary-card.tone-blue{background:rgba(59,130,246,.18);color:#93c5fd}
+:root[data-theme="dark"] .summary-card.tone-red{background:rgba(239,68,68,.16);color:#fca5a5}
+:root[data-theme="dark"] .summary-card.tone-purple{background:rgba(139,92,246,.18);color:#c4b5fd}
+:root[data-theme="dark"] .summary-card.tone-gray{background:rgba(148,163,184,.14);color:#cbd5e1}
