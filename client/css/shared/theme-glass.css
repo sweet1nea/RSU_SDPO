@@ -294,3 +294,27 @@ button.is-busy::before{content:"";display:inline-block;width:12px;height:12px;ma
 html,body{max-width:100%}
 body{overflow-x:clip}
 @media (max-width:900px){.app{min-height:100vh;min-height:100dvh}}
+
+/* ---- Admin tables: one line per row; long text is cut with an ellipsis (full text on hover) ---- */
+.txn-table td,.records-table td{white-space:nowrap}
+.txn-table td.purpose{max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.txn-table td>b{display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.records-table td.clip{max-width:210px}
+.records-table td.clip>div{overflow:hidden;text-overflow:ellipsis}
+.records-table .person-name,.records-table .person-meta{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.records-table .record-id{white-space:nowrap}
+.records-table .status{white-space:nowrap}
+/* Slightly tighter columns so the tables fit a 1440px screen without sideways scrolling */
+.txn-table th,.txn-table td{padding-left:7px;padding-right:7px}
+.txn-table td.purpose{max-width:140px}
+.txn-table td>b{max-width:150px}
+.records-table th,.records-table td{padding-left:8px;padding-right:8px}
+.records-table td.clip{max-width:170px}
+.records-table .person-name,.records-table .person-meta{max-width:160px}
+.records-table td:last-child{min-width:0}
+.records-table th{white-space:normal;line-height:1.2}
+.records-table td.clip{max-width:150px}
+.records-table .person-name,.records-table .person-meta{max-width:150px}
+.records-table td:nth-child(8){min-width:0}
+.records-table th,.records-table td{padding-left:6px;padding-right:6px}
+.txn-table th,.txn-table td{padding-left:6px;padding-right:6px}
