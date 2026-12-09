@@ -11,7 +11,10 @@
 const { getTransport } = require('../../config/mailer');
 const { buildEmailHtml } = require('./emailTemplate');
 
-const DEFAULT_FROM = process.env.GMAIL_SMTP_USER || 'no-reply@rsu-sdpo.local';
+const FROM_ADDRESS = process.env.GMAIL_SMTP_USER || 'no-reply@rsu-sdpo.local';
+// Display name shown in the inbox instead of the bare Gmail address.
+const FROM_NAME = process.env.EMAIL_FROM_NAME || 'RSU-SDPO';
+const DEFAULT_FROM = { name: FROM_NAME, address: FROM_ADDRESS };
 
 // sendEmail(to, subject, message, { heading, recipientName }?) -> Promise<{ success, messageId? , error? }>
 async function sendEmail(to, subject, message, opts = {}) {

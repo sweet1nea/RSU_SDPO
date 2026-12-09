@@ -147,3 +147,99 @@ button:active:not(:disabled){filter:brightness(.92)}
 button.is-busy{position:relative;cursor:progress}
 button.is-busy::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-2px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:rsu-spin .7s linear infinite}
 @media (prefers-reduced-motion:reduce){.sk,.rsu-sync,button.is-busy::before,.rsu-progress.on::before{animation:none!important}}
+
+/* =====================================================================
+   Polish pass
+   ===================================================================== */
+
+/* ---- Soft contrast: slightly warmer light surfaces, dimmer dark surfaces ---- */
+:root{--panel-solid:#fbfcfb;--soft-ink:#334155}
+:root[data-theme="dark"]{
+  --glass-bg:rgba(24,34,54,.72);
+  --glass-bg-strong:rgba(24,34,54,.88);
+  --field-bg:rgba(34,46,70,.78);
+  --panel-solid:#1a2438;
+  --soft-ink:#cbd5e6;
+}
+/* Pages that hard-code white form paper stay soft in dark mode */
+:root[data-theme="dark"] .wizard-card,
+:root[data-theme="dark"] .success-card,
+:root[data-theme="dark"] .requirement-card,
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] .equip-row__stepper button,
+:root[data-theme="dark"] .filters input,
+:root[data-theme="dark"] .filters select{
+  background:var(--glass-bg-strong);color:var(--soft-ink);border-color:var(--glass-line);
+}
+:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{
+  background:var(--field-bg);color:var(--soft-ink);border-color:var(--glass-line);
+}
+:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:rgba(203,213,230,.45)}
+:root[data-theme="dark"] .equipment-card__media{background:#e9edf3}
+
+/* ---- Notification bell: always above page content, opaque panel, gentle motion ---- */
+.topbar{position:relative;z-index:300}
+.notif-panel,.mobile-menu{
+  background:var(--panel-solid);z-index:310;
+  transform-origin:top right;transform:translateY(-8px) scale(.97);
+  transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1),visibility .18s;
+  max-height:min(70vh,520px);overflow:hidden;display:flex;flex-direction:column;
+}
+.notif-panel.open,.mobile-menu.open{transform:translateY(0) scale(1)}
+.notif-panel .notif-list{overflow-y:auto;min-height:0}
+.notif-item{transition:background .15s ease,transform .15s ease}
+.notif-item:hover{background:rgba(0,153,102,.08);transform:translateX(2px)}
+.notif-panel.open .notif-item{animation:rsu-rise .35s ease both}
+.notif-panel.open .notif-item:nth-child(2){animation-delay:.04s}
+.notif-panel.open .notif-item:nth-child(3){animation-delay:.08s}
+.notif-panel.open .notif-item:nth-child(4){animation-delay:.12s}
+.notif-panel.open .notif-item:nth-child(n+5){animation-delay:.16s}
+.bell{transition:background-color .15s ease,transform .15s ease,box-shadow .15s ease}
+.bell:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,23,42,.12)}
+.bell:active{transform:scale(.94)}
+.bell:hover img{animation:rsu-ring .6s ease}
+.bell.has-unread .bell-dot{animation:rsu-pulse 2s ease-out infinite}
+@keyframes rsu-ring{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-5deg)}}
+@keyframes rsu-pulse{0%{box-shadow:0 0 0 0 rgba(251,44,54,.5)}70%,100%{box-shadow:0 0 0 7px rgba(251,44,54,0)}}
+
+/* ---- Search / filter bars: breathing room inside the box ---- */
+.filters,.toolbar,.sticky-filter{padding-left:16px;padding-right:16px}
+.filters{padding-top:14px;padding-bottom:14px;margin-bottom:14px}
+
+/* ---- Buttons: label never wraps over its icon ---- */
+.btn,.generate,.reset,.btn-details,button.primary,.filters button{
+  white-space:nowrap;flex-shrink:0;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:auto;min-height:30px;line-height:1.2;padding-top:6px;padding-bottom:6px;
+}
+.filters{flex-wrap:wrap}
+
+/* ---- Equipment cards are not clickable; only their button is ---- */
+.equipment-card{cursor:default}
+.equipment-card:hover{transform:none;box-shadow:var(--glass-shadow)}
+.equipment-card .btn-details:not(:disabled){cursor:pointer}
+.equipment-card .btn-details:disabled{cursor:not-allowed}
+
+@media (prefers-reduced-motion:reduce){
+  .bell:hover img,.bell.has-unread .bell-dot,.notif-panel.open .notif-item{animation:none}
+}
+
+/* ---- Borrowing form in dark mode: whole form turns soft dark (it used to stay a bright paper sheet) ---- */
+:root[data-theme="dark"] .borrow-flow{
+  background-color:#121a2b;
+  background-image:linear-gradient(rgba(18,26,43,.88),rgba(18,26,43,.88)),url("../../assets/images/auth-hero-background.png");
+}
+:root[data-theme="dark"] .borrow-flow .wizard-card{background:var(--glass-bg-strong);border-color:var(--glass-line)}
+:root[data-theme="dark"] .borrow-flow :is(h1,h2,h3,h4,.wizard-letterhead__title,.wizard-card__head h3,.wizard-section h4,.wizard-summary-field div,.wizard-step__label){color:#e2e8f3}
+:root[data-theme="dark"] .borrow-flow :is(p,li,label,.wizard-quote,.wizard-section p,.wizard-steplist,.wizard-numlist,.wizard-field label,.wizard-letterhead__sub,.wizard-privacy,.wizard-numlist li>span:first-child){color:#b8c4d8}
+:root[data-theme="dark"] .borrow-flow .wizard-summary-field label{color:#8d9bb5}
+:root[data-theme="dark"] .borrow-flow .wizard-step.is-active .wizard-step__label,
+:root[data-theme="dark"] .borrow-flow .wizard-step.is-done .wizard-step__label{color:#00c98a}
+:root[data-theme="dark"] .borrow-flow .wizard-step__num{background:#243049;color:#9fb0cc}
+:root[data-theme="dark"] .borrow-flow :is(.equip-row,.equip-row__main select,.equip-row__stepper button){background:var(--field-bg);color:#d5deee;border-color:var(--glass-line)}
+:root[data-theme="dark"] .borrow-flow :is(input,textarea,select){background:var(--field-bg);color:#e2e8f3;border-color:var(--glass-line)}
+:root[data-theme="dark"] .borrow-flow .wizard-field input[readonly]{background:rgba(255,255,255,.05);color:#9fb0cc}
+:root[data-theme="dark"] .borrow-flow .wizard-letterhead img{background:#e9edf3}
+:root[data-theme="dark"] .close-flow{background:#243049;color:#e2e8f3}
+:root[data-theme="dark"] .borrow-flow .wizard-connector{background:#33425f}
+:root[data-theme="dark"] .borrow-flow .wizard-connector.is-done{background:#00c98a}

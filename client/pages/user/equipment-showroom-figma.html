@@ -679,7 +679,7 @@
       return apiFetch('/api/borrow/eligibility').then(d=>renderRestrictions(d.restrictions)).catch(()=>{});
     }
     grid.addEventListener('click',e=>{
-      const btn=e.target.closest('[data-id]');
+      const btn=e.target.closest('button.btn-details');
       if(!btn||btn.disabled)return;
       if(restrictions.length){
         showToast(restrictions[0].message,'danger');
