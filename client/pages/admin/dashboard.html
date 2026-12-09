@@ -27,8 +27,8 @@
   </style>
 </head>
 <body>
-  <div id="app-root" data-page="dashboard" data-title="Dashboard Overview" data-subtitle="Sports Equipment &amp; Transaction Monitoring System">
-    <section class="welcome"><div class="live"><i></i>LIVE DASHBOARD</div><h2 id="welcomeGreeting">Welcome back, Admin.</h2><p id="welcomeText">The Sports Equipment &amp; Transaction Monitoring System is active. Currently managing equipment items with real-time tracking.</p></section>
+  <div id="app-root" data-page="dashboard" data-title="Dashboard Overview" data-subtitle="Transaction Management System and Equipment Inventory with QR Code Integration">
+    <section class="welcome"><div class="live"><i></i>LIVE DASHBOARD</div><h2 id="welcomeGreeting">Welcome back, Admin.</h2><p id="welcomeText">The RSU SDPO is active. Currently managing equipment items and borrowing transactions.</p></section>
     <section class="stats"><article class="card"><div class="card-head"><span class="label">TOTAL EQUIPMENT</span><span class="metric-icon mint">▣</span></div><div class="value-row"><span class="value" id="statTotal">—</span><span class="badge" id="statTotalBadge"></span></div><div class="card-foot" id="statTotalFoot">Units across all types</div></article><article class="card"><div class="card-head"><span class="label">AVAILABLE</span><span class="metric-icon blue">✓</span></div><div class="value-row"><span class="value" id="statAvailable">—</span><span class="hint" id="statAvailableHint"></span></div><div class="card-foot">Units on the shelf</div></article><article class="card"><div class="card-head"><span class="label">BORROWED</span><span class="metric-icon yellow">↗</span></div><div class="value-row"><span class="value" id="statBorrowed">—</span><span class="hint">units</span></div><div class="card-foot">Units currently with borrowers</div></article><article class="card"><div class="card-head"><span class="label">OVERDUE</span><span class="metric-icon red">!</span></div><div class="value-row"><span class="value red-text" id="statOverdue">—</span><span class="hint">transactions</span></div><div class="card-foot">Past due, not yet returned</div></article></section>
     <section class="filters"><div class="session">ACTIVE SESSION</div><div class="semester" id="termBadge">—</div><div class="filter-actions"><select class="select" id="yearSelect" aria-label="Academic year"></select><select class="select" id="semesterSelect" aria-label="Semester"><option value="1">1ST SEMESTER</option><option value="2">2ND SEMESTER</option></select><button class="sync" id="sync">SYNC</button></div></section>
     <!-- Request activity for the selected semester (requestDatetime within the term, PHT). -->
@@ -82,7 +82,7 @@
       document.getElementById('statAvailableHint').textContent=d.availablePercent+'% ready';
       document.getElementById('statBorrowed').textContent=d.borrowedEquipment;
       document.getElementById('statOverdue').textContent=d.overdueCount;
-      document.getElementById('welcomeText').textContent=`The Sports Equipment & Transaction Monitoring System is active. Currently managing ${d.totalEquipment} equipment units across ${d.equipmentTypes} equipment types. Figures refresh every minute.`;
+      document.getElementById('welcomeText').textContent=`RSU SDPO is active. Currently managing ${d.totalEquipment} equipment units across ${d.equipmentTypes} equipment types. Figures refresh every minute.`;
       document.getElementById('statTransactions').textContent=d.totalTransactions;
       document.getElementById('statPending').textContent=d.pendingRequests;
       // Single approval step (2026-10-02): no more Admin/Staff-review vs

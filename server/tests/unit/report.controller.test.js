@@ -307,12 +307,14 @@ describe('GET /api/reports/history', () => {
   test('emits a Borrowed row always, and a Returned row only when returnDatetime falls inside the window', async () => {
     const inWindow = makeTransaction({
       requestDatetime: new Date('2026-01-05T00:00:00Z'),
+      releaseDatetime: new Date('2026-01-05T08:00:00Z'),
       returnDatetime: new Date('2026-01-10T00:00:00Z'),
       transactionStatus: 'Returned',
       details: [makeTransactionDetail({ item: makeItem({ equipment: makeEquipment({ equipmentName: 'Basketball' }) }) })]
     });
     const notReturnedYet = makeTransaction({
       requestDatetime: new Date('2026-01-06T00:00:00Z'),
+      releaseDatetime: new Date('2026-01-06T08:00:00Z'),
       returnDatetime: null,
       transactionStatus: 'Released',
       details: [makeTransactionDetail({ item: makeItem({ equipment: makeEquipment({ equipmentName: 'Volleyball' }) }) })]
@@ -329,6 +331,18 @@ describe('GET /api/reports/history', () => {
     // inWindow -> Borrowed + Returned; notReturnedYet -> Borrowed only
     expect(actions.filter((a) => a === 'Borrowed')).toHaveLength(2);
     expect(actions.filter((a) => a === 'Returned')).toHaveLength(1);
+  });
+});
+
+describe('GET /api/reports/history - requests that were never released', () => {
+  test('a cancelled or pending request is "Requested", not "Borrowed"', async () => {
+    const eq = makeEquipment({ equipmentName: 'Basketball' });
+    Transaction.findAll.mockResolvedValue([
+      makeTransaction({ transactionStatus: 'Cancelled', releaseDatetime: null, details: [makeTransactionDetail({ item: makeItem({ equipment: eq }) })] })
+    ]);
+    const res = mockRes();
+    await ctrl.history({ query: { quarter: '1', year: '2026' } }, res);
+    expect(res.json.mock.calls[0][0].data.data.map((r) => r[4])).toEqual(['Requested']);
   });
 });
 

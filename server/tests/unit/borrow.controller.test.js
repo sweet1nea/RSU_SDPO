@@ -619,6 +619,16 @@ describe('reject() / cancelSelfRequest() release Reserved units back to stock', 
     expect(Item.update).toHaveBeenCalledWith({ availabilityStatus: 'Available' }, expect.objectContaining({ where: { id: [301, 302] } }));
     expect(txn.transactionStatus).toBe('Cancelled');
   });
+
+  test('cancelSelfRequest() tells the borrower and staff', async () => {
+    const txn = reservedTxn({ id: 12, borrowerId: 5 });
+    Transaction.findByPk.mockResolvedValueOnce(txn).mockResolvedValueOnce(txn);
+    notifyBorrower.mockClear();
+    notifyRoles.mockClear();
+    await ctrl.cancelSelfRequest({ params: { id: 12 }, user: { id: 9 } }, mockRes());
+    expect(notifyBorrower).toHaveBeenCalledWith(9, expect.stringContaining('cancelled'), 'Request Cancelled', 'txn-12-cancelled');
+    expect(notifyRoles).toHaveBeenCalledWith(['Admin', 'Director', 'Staff'], expect.stringContaining('cancelled'), 'Request Cancelled', 'txn-12-cancelled-staff');
+  });
 });
 
 describe('serialize()', () => {

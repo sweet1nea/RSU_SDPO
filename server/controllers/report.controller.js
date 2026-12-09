@@ -334,7 +334,7 @@ exports.history = async (req, res) => {
       byEquipment.set(name, (byEquipment.get(name) || 0) + 1);
     });
     byEquipment.forEach((qty, name) => {
-      data.push([fmtDate(t.requestDatetime), txnCode(t), borrowerName, `${name} (${qty})`, 'Borrowed', t.transactionStatus]);
+      data.push([fmtDate(t.requestDatetime), txnCode(t), borrowerName, `${name} (${qty})`, t.releaseDatetime ? 'Borrowed' : 'Requested', t.transactionStatus]);
       if (t.returnDatetime && new Date(t.returnDatetime) >= start && new Date(t.returnDatetime) < end) {
         data.push([fmtDate(t.returnDatetime), txnCode(t), borrowerName, `${name} (${qty})`, 'Returned', t.transactionStatus]);
       }

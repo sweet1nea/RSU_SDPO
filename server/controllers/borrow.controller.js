@@ -700,6 +700,20 @@ exports.cancelSelfRequest = async (req, res) => {
     await releaseReservedItems(txn, t);
   });
   await logStatusChange(txn.id, req.user.id, oldStatus, STATUS.CANCELLED, 'Cancelled by borrower');
+  // Both sides are told: the borrower gets confirmation, and staff who may be
+  // reviewing the request see it withdrawn instead of it silently vanishing.
+  await notifyBorrower(
+    req.user.id,
+    `Your borrow request (Transaction ${txnCode(txn)}) has been cancelled. Any equipment held for it was released.`,
+    'Request Cancelled',
+    `txn-${txn.id}-cancelled`
+  );
+  await notifyRoles(
+    ['Admin', 'Director', 'Staff'],
+    `${[borrower.firstName, borrower.lastName].filter(Boolean).join(' ')} cancelled borrow request ${txnCode(txn)}. No action is needed.`,
+    'Request Cancelled',
+    `txn-${txn.id}-cancelled-staff`
+  );
   res.json({ success: true, data: serialize(await loadTransactionOr404(txn.id)) });
 };
 
