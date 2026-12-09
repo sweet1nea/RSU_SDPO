@@ -114,6 +114,7 @@
     .equip-add{border:0;background:none;color:var(--deep);font-size:12px;font-weight:600;cursor:pointer;padding:10px 0 0;display:flex;align-items:center;gap:5px}
     .equip-empty{color:var(--muted);font-size:11px;margin:0}
     @media(max-width:520px){.wizard-grid-2{grid-template-columns:1fr}.equip-row{flex-wrap:wrap}}
+    .counts{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}.count{border-left:4px solid var(--c,#94a3b8);cursor:default}.count small{display:block;font-size:10px;margin-top:1px}
     @media(max-width:820px){.content{padding:18px 15px}.heading-row{display:block}.counts{margin-top:14px}.drawer{width:100%}}
     @media(max-width:520px){.filters{padding:10px}.search{flex-basis:100%}.drawer-actions{flex-wrap:wrap}.info-grid,.form-grid{grid-template-columns:1fr}.tabs{gap:9px;padding-left:10px}.tab{font-size:10px}}
   </style>
@@ -121,7 +122,7 @@
 <body>
   <div id="app-root" data-page="transactions" data-title="Transaction Management" data-subtitle="Review, approve, release, and monitor equipment borrowing transactions">
     <div class="sticky-top">
-    <div class="heading-row"><button class="new-txn-btn" type="button" onclick="openNewTxnModal()">+ New Transaction</button><div class="counts"><div class="count pending"><b id="countPending">0</b>Pending Requests</div><div class="count"><b id="countOverdue">0</b>Overdue</div><div class="count"><b id="countReleased">0</b>Released Equipment</div><div class="count"><b id="countApprovedToday">0</b>Approved Today</div></div></div>
+    <div class="heading-row"><button class="new-txn-btn" type="button" onclick="openNewTxnModal()">+ New Transaction</button><div class="counts" id="statusCards" aria-label="Transaction status summary"></div></div>
     <div class="filters"><input id="search" class="search" placeholder="Search by name, ID, college, purpose..." aria-label="Search transactions"><select id="statusFilter"><option value="">All Statuses</option><option value="Acknowledged">Pending Requests</option><option>For Approval</option><option>Approved</option><option>Released</option><option>Overdue</option><option>For Resolution</option><option>Replacement</option><option>Resolved</option><option>Completed</option><option>Rejected</option><option>Cancelled</option></select><select id="borrowerTypeFilter"><option value="">All Borrower Types</option><option>Student</option><option>Faculty</option><option>Employee</option><option>External</option></select><select id="categoryFilter"><option value="">All Categories</option></select><button class="filter-button" id="overdueOnlyBtn" type="button" aria-pressed="false">☷ Overdue Only</button></div>
     </div>
     <section class="table-card"><div class="table-note">Showing <b id="shown">0</b> transactions (all matching rows are listed; scroll to see more)</div><div class="scroll"><table class="txn-table"><thead><tr><th>Transaction No.</th><th>Request Date</th><th>Borrower</th><th>Type</th><th>College / Unit</th><th>Purpose</th><th>Equip.</th><th>Expected Return</th><th>Status</th><th>Reviewed By</th><th>Approved By</th><th>Actions</th></tr></thead><tbody id="transactions"></tbody></table></div></section>
@@ -258,14 +259,28 @@
     // 'For Approval' / 'For Review' are legacy statuses that still await a
     // decision, so they count as pending too.
     const PENDING_STATUSES=['Pending','Acknowledged','For Review','For Approval'];
+    // One summary card per option of the Status filter below, same order and
+    // wording, counted from the same list. Not clickable: the filter does the
+    // filtering. "Pending Requests" is the Acknowledged status (plus any legacy
+    // Pending / For Review rows) and Released includes Overdue, as the filter does.
+    const STATUS_CARDS=[
+      {label:'Pending Requests',c:'#d97706',of:['Pending','Acknowledged','For Review']},
+      {label:'For Approval',c:'#f59e0b',of:['For Approval'],note:'legacy step'},
+      {label:'Approved',c:'#155dfc',of:['Approved']},
+      {label:'Released',c:'#006045',of:['Released','Overdue'],note:'includes overdue'},
+      {label:'Overdue',c:'#dc2626',of:['Overdue']},
+      {label:'For Resolution',c:'#7c3aed',of:['For Resolution']},
+      {label:'Replacement',c:'#9333ea',of:['Replacement']},
+      {label:'Resolved',c:'#0d9488',of:['Resolved']},
+      {label:'Completed',c:'#16a34a',of:['Completed']},
+      {label:'Rejected',c:'#e11d48',of:['Rejected']},
+      {label:'Cancelled',c:'#64748b',of:['Cancelled']}
+    ];
     function updateSummaryCards(){
-      const today=phDayKey(Date.now());
-      document.getElementById('countPending').textContent=txns.filter(t=>PENDING_STATUSES.includes(t.status)).length;
-      // An Overdue transaction is still a Released one (equipment still out, just past due),
-      // so Released Equipment counts both; the Overdue card counts only the late ones.
-      document.getElementById('countReleased').textContent=txns.filter(t=>RELEASED_STATUSES.includes(t.status)).length;
-      document.getElementById('countOverdue').textContent=txns.filter(t=>t.status==='Overdue').length;
-      document.getElementById('countApprovedToday').textContent=txns.filter(t=>t.timestamps&&t.timestamps.approved&&phDayKey(t.timestamps.approved)===today).length;
+      document.getElementById('statusCards').innerHTML=STATUS_CARDS.map(c=>{
+        const n=txns.filter(t=>c.of.includes(t.status)).length;
+        return `<div class="count" style="--c:${c.c}"><b>${n}</b>${esc(c.label)}${c.note?`<small>${esc(c.note)}</small>`:''}</div>`;
+      }).join('');
     }
     // Background refresh: same data and cards, but no deep-link drawer and no
     // error toast, so it never interrupts what the staff member is doing.

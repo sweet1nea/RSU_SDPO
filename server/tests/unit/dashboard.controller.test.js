@@ -351,21 +351,3 @@ describe('GET /api/dashboard/me — borrower dashboard', () => {
     expect(res.json.mock.calls[0][0].data.mine).toMatchObject({ pendingRequests: 0, borrowedUnits: 0 });
   });
 });
-
-describe('GET /api/dashboard/summary — statusCounts', () => {
-  test('counts the term\'s requests by current status and adds up to totalTransactions', async () => {
-    Equipment.findAll.mockResolvedValue([]);
-    Transaction.findAll.mockResolvedValue([
-      { transactionStatus: 'Acknowledged', details: [] },
-      { transactionStatus: 'Acknowledged', details: [] },
-      { transactionStatus: 'Approved', details: [] },
-      { transactionStatus: 'Overdue', details: [] },
-      { transactionStatus: 'Cancelled', details: [] }
-    ]);
-    const res = mockRes();
-    await ctrl.summary({ query: {} }, res);
-    const d = res.json.mock.calls[0][0].data;
-    expect(d.statusCounts).toEqual({ Acknowledged: 2, Approved: 1, Overdue: 1, Cancelled: 1 });
-    expect(Object.values(d.statusCounts).reduce((a, b) => a + b, 0)).toBe(d.totalTransactions);
-  });
-});

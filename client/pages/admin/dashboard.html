@@ -15,11 +15,6 @@
     .pie-wrap{height:225px;display:flex;align-items:center;justify-content:center;gap:20px;padding:0 8px}.pie{width:130px;height:130px;border-radius:50%;position:relative;flex-shrink:0}.pie:after{content:"";position:absolute;inset:32px;border-radius:50%;background:var(--page)}.pie-legend{display:grid;gap:9px;font-size:12px;overflow:auto;max-height:100%}.pie-legend-row{display:flex;align-items:center;gap:8px;color:var(--ink)}.pie-legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}.pie-legend-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pie-legend-pct{color:var(--muted);font-weight:600}
     /* Cards that link to the list they count (see wireCardLinks below). */
     .purple{background:#f3e8ff;color:#7c3aed}
-    .status-summary{margin-top:12px}.status-title{margin:0 0 8px;font-size:13px;color:#314158}.status-title small{color:var(--muted);font-weight:400;font-size:11px;margin-left:6px}
-    .status-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
-    .status-box{border:1px solid var(--softline);border-left:4px solid var(--c,#94a3b8);border-radius:12px;padding:10px 12px;background:var(--page);display:grid;gap:2px;min-width:0;cursor:default}
-    .status-box span{color:#90a1b9;font-size:10px;letter-spacing:.5px;font-weight:700;text-transform:uppercase}
-    .status-box b{font-size:20px;line-height:1.25}.status-box small{color:var(--muted);font-size:10.5px}
     [data-href]{cursor:pointer;transition:box-shadow .15s,border-color .15s}[data-href]:hover,[data-href]:focus-visible{border-color:#007a55;box-shadow:0 2px 10px rgba(0,96,69,.15);outline:none}
             @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.chart-card{height:295px}}
     @media(max-width:650px){.welcome{height:auto;min-height:140px}.welcome h2{color:#fff;font-size:20px}.stats{grid-template-columns:1fr}.filters{height:auto;flex-wrap:wrap}.filter-actions{margin-left:0;width:100%}.charts{grid-template-columns:1fr}.chart-card{padding:12px}.semester{display:none}}
@@ -35,12 +30,6 @@
       <article class="card"><div class="card-head"><span class="label">BORROWERS</span><span class="metric-icon purple">☺</span></div><div class="value-row"><span class="value" id="statBorrowers">—</span><span class="hint">registered</span></div><div class="card-foot" id="statBorrowersSub">Registered borrower accounts</div></article>
     </section>
     <section class="filters"><div class="session">ACTIVE SESSION</div><div class="semester" id="termBadge">—</div><div class="filter-actions"><select class="select" id="yearSelect" aria-label="Academic year"></select><select class="select" id="semesterSelect" aria-label="Semester"><option value="1">1ST SEMESTER</option><option value="2">2ND SEMESTER</option></select><button class="sync" id="sync">SYNC</button></div></section>
-    <!-- Summary only: one box per status the Transactions list can filter by.
-         Counts are the current status of requests made in the selected term. -->
-    <section class="status-summary" aria-label="Request statuses (summary)">
-      <h3 class="status-title">Request statuses <small>for the selected term · summary only</small></h3>
-      <div class="status-grid" id="statusGrid"></div>
-    </section>
     <section class="charts"><article class="chart-card"><div class="chart-head"><div class="chart-title">Equipment Usage Trends</div><select class="chart-select" aria-label="Trend range" disabled title="Fixed range"><option>Last 7 days of semester</option></select></div><div class="chart-space"><div class="y-axis" id="trendYAxis"></div><svg class="trend-svg" viewBox="0 0 430 180" preserveAspectRatio="none" aria-label="Usage trend chart"><g id="trendBars"></g></svg><div class="trend-empty" id="trendEmpty" hidden>No borrowing or return activity in the last 7 days of this semester.</div><div class="axis" id="trendXAxis"></div></div><div class="legend"><span>Borrowed</span><span>Returns</span></div></article>
       <article class="chart-card"><div class="chart-head"><div class="chart-title category-title">Category Distribution</div></div><div class="pie-wrap"><div class="pie" id="categoryPie"></div><div class="pie-legend" id="categoryLegend"></div></div></article></section>
   </div>
@@ -51,8 +40,7 @@
     const PIE_COLORS=['#006045','#d97706','#155dfc','#7c3aed','#dc2626','#94a3b8'];
 
 
-    // The four totals open the list they count. The status boxes below are a
-    // read-only summary and are deliberately not links.
+    // The four totals open the list they count.
     function wireCardLinks(){
       const links=[
         ['.stats .card:nth-child(1)','equipment-showroom.html?view=total'],
@@ -69,31 +57,6 @@
     }
     wireCardLinks();
 
-    // One box per option of the Transactions status filter, in the same order
-    // and wording. "Pending Requests" is the Acknowledged status (plus the legacy
-    // Pending / For Review rows), and Released includes Overdue, exactly as the
-    // Transactions list filters them.
-    const STATUS_BOXES=[
-      {label:'Pending Requests',c:'#d97706',of:['Pending','Acknowledged','For Review']},
-      {label:'For Approval',c:'#f59e0b',of:['For Approval'],note:'legacy step'},
-      {label:'Approved',c:'#155dfc',of:['Approved']},
-      {label:'Released',c:'#006045',of:['Released','Overdue'],note:'includes overdue'},
-      {label:'Overdue',c:'#dc2626',of:['Overdue']},
-      {label:'For Resolution',c:'#7c3aed',of:['For Resolution']},
-      {label:'Replacement',c:'#9333ea',of:['Replacement']},
-      {label:'Resolved',c:'#0d9488',of:['Resolved']},
-      {label:'Completed',c:'#16a34a',of:['Completed']},
-      {label:'Rejected',c:'#e11d48',of:['Rejected']},
-      {label:'Cancelled',c:'#64748b',of:['Cancelled']}
-    ];
-    function renderStatusBoxes(counts){
-      counts=counts||{};
-      document.getElementById('statusGrid').innerHTML=STATUS_BOXES.map(b=>{
-        const n=b.of.reduce((sum,k)=>sum+(counts[k]||0),0);
-        return `<div class="status-box" style="--c:${b.c}"><span>${esc(b.label)}</span><b>${n}</b>${b.note?`<small>${esc(b.note)}</small>`:''}</div>`;
-      }).join('');
-    }
-
     function renderStats(d){
       document.getElementById('statTotal').textContent=d.totalEquipment;
       document.getElementById('statTotalBadge').textContent=d.recentlyAdded>0?'+'+d.recentlyAdded+' new type'+(d.recentlyAdded===1?'':'s'):'';
@@ -104,7 +67,6 @@
       document.getElementById('statTransactions').textContent=d.totalTransactions;
       document.getElementById('statBorrowers').textContent=d.totalBorrowers;
       document.getElementById('statBorrowersSub').textContent=`${d.activeBorrowers} requested this term · ${d.flaggedBorrowers} flagged`;
-      renderStatusBoxes(d.statusCounts);
     }
 
     // Academic year / semester selection. The selects start from the
