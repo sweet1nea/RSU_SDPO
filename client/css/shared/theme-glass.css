@@ -318,3 +318,6 @@ body{overflow-x:clip}
 .records-table td:nth-child(8){min-width:170px}
 .records-table .action,.records-table .action-col{white-space:nowrap}
 .records-table td:last-child{min-width:130px}
+
+/* Account Restrictions: Resolution Status header and pills centered */
+.records-table th:nth-child(7),.records-table td:nth-child(7){text-align:center}
