@@ -61,6 +61,48 @@
     ]}
   ];
 
+  // ---- Page-access guard (all pages that use this shell) -------------------
+  // The server already refuses every API call without the right login and
+  // role; this keeps the SCREEN consistent with that. Without it a signed-out
+  // person (or the Back button after sign-out, or another open tab) saw an
+  // empty protected page, a borrower could open the staff pages, and an
+  // expired borrower session landed on the staff login.
+  //   - no sign-in            -> the login page of THIS side (user / admin)
+  //   - signed in, wrong side -> their own home page
+  //   - signed out in another tab, or page restored from the Back button
+  //                           -> the login page
+  var STAFF_ROLES = ['Admin', 'Director', 'Staff'];
+  function shellStoredRole() {
+    try {
+      var raw = localStorage.getItem('rsuSdpoUser');
+      return raw ? JSON.parse(raw).userRole : null;
+    } catch (e) { return null; }
+  }
+  function shellLoginUrl() {
+    return base + (role === 'user' ? 'pages/auth/user-login.html' : 'pages/auth/admin-login.html');
+  }
+  function shellGuardTarget() {
+    var token = null;
+    try { token = localStorage.getItem('rsuSdpoToken'); } catch (e) { /* storage blocked */ }
+    if (!token) return shellLoginUrl();
+    var stored = shellStoredRole();
+    if (role === 'admin' && stored === 'Borrower') return base + 'pages/user/equipment-showroom-figma.html';
+    if (role === 'user' && STAFF_ROLES.indexOf(stored) !== -1) return base + 'pages/admin/dashboard.html';
+    return null;
+  }
+  var guardTarget = shellGuardTarget();
+  if (guardTarget) {
+    window.location.replace(guardTarget);
+    return;
+  }
+  window.addEventListener('pageshow', function (e) {
+    var target = e.persisted ? shellGuardTarget() : null;
+    if (target) window.location.replace(target);
+  });
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'rsuSdpoToken' && !e.newValue) window.location.replace(shellLoginUrl());
+  });
+
   var NAV = role === 'user' ? USER_NAV : ADMIN_NAV;
 
   // Both admin and borrower notifications are backed by the real
@@ -86,7 +128,7 @@
     } catch (e) { /* malformed/missing — fall through to the admin default below */ }
     localStorage.removeItem('rsuSdpoToken');
     localStorage.removeItem('rsuSdpoUser');
-    var target = storedRole === 'Borrower' ? base + 'pages/auth/user-login.html' : base + 'pages/auth/admin-login.html';
+    var target = (storedRole ? storedRole === 'Borrower' : role === 'user') ? base + 'pages/auth/user-login.html' : base + 'pages/auth/admin-login.html';
     if (/\/(user|admin)-login\.html$/.test(window.location.pathname)) return;
     shellSessionExpiredRedirected = true;
     window.location.href = target;
