@@ -9,6 +9,7 @@ const staffOnly = roleMiddleware(['Admin', 'Director', 'Staff']);
 
 router.use(authMiddleware, staffOnly);
 router.get('/', catchAsync(ctrl.list));
+router.get('/restrictions/:borrowerId', catchAsync(ctrl.restrictions));
 router.patch('/:id/replacement', catchAsync(ctrl.submitReplacement));
 router.patch('/:id/verify', catchAsync(ctrl.verifyReplacement));
 router.patch('/:id/resolve', catchAsync(ctrl.resolve));

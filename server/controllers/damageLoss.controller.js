@@ -1,12 +1,12 @@
 'use strict';
 
 const { Op } = require('sequelize');
-const { DamageLossRecord, Transaction, Borrower, User, Item, Equipment, Category, sequelize } = require('../models');
+const { DamageLossRecord, Transaction, TransactionDetail, Borrower, User, Item, Equipment, Category, sequelize } = require('../models');
 const { notifyBorrower } = require('../helpers/notify');
 const { logStatusChange } = require('../helpers/transactionLog');
 
 const { formatDate: fmtDate } = require('../helpers/dateHelper');
-const { txnCode, getLateReturnBlock } = require('./borrow.controller');
+const { txnCode, getLateReturnBlock, LATE_RETURN_GRACE_DAYS } = require('./borrow.controller');
 const { txnCodeById } = require('../helpers/txnCode');
 
 const INCLUDE = [
@@ -60,7 +60,129 @@ exports.list = async (req, res) => {
       });
     }
   }
-  res.json({ success: true, data: rows.map((r) => serialize(r, lateBlocks)) });
+  const data = rows.map((r) => serialize(r, lateBlocks));
+
+  // Borrowers blocked only because of overdue equipment have no damage/loss
+  // record, so they would never appear in this list. Add one row for each so
+  // staff can find and settle them here too.
+  const withRecords = new Set(rows.map((r) => r.borrowerId));
+  const overdueOnly = await findOverdueTransactions();
+  const byBorrower = new Map();
+  overdueOnly.forEach((t) => {
+    if (withRecords.has(t.borrowerId)) return;
+    if (!byBorrower.has(t.borrowerId)) byBorrower.set(t.borrowerId, []);
+    byBorrower.get(t.borrowerId).push(t);
+  });
+  for (const [borrowerId, txns] of byBorrower) {
+    const first = txns[0];
+    const borrower = first.borrower;
+    const units = txns.flatMap((t) => (t.details || []).map((d) => d.item).filter(Boolean));
+    const days = Math.floor((Date.now() - new Date(first.expectedReturnDatetime).getTime()) / DAY_MS);
+    data.unshift({
+      id: `overdue-${borrowerId}`,
+      kind: 'overdue',
+      borrowerId,
+      transactionId: first.id,
+      transactionCode: txnCode(first),
+      borrowerName: borrower ? `${borrower.firstName} ${borrower.lastName}` : 'Unknown Borrower',
+      borrowerMeta: borrower ? `${borrower.borrowerCategory} • ${borrower.collegeOrUnit}` : '—',
+      equipmentName: units.length ? (units[0].equipment ? units[0].equipment.equipmentName : '—') + (units.length > 1 ? ` +${units.length - 1} more` : '') : '—',
+      categoryName: '—',
+      itemCode: units.map((u) => u.itemCode).join(', ') || '—',
+      incidentType: 'Overdue',
+      dateReported: fmtDate(first.expectedReturnDatetime),
+      conditionDetails: `${days} day(s) past the return date`,
+      recordedBy: '—',
+      flagged: !!borrower && !!borrower.user && borrower.user.accountStatus === 'Restricted',
+      overdueBlock: { transactionCode: txnCode(first), daysOverdue: days, count: txns.length },
+      replacementEquipment: null,
+      replacementDate: null,
+      replacementVerifiedBy: null,
+      resolutionStatus: 'Overdue',
+      resolutionDate: null
+    });
+  }
+  res.json({ success: true, data });
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Overdue transactions past the grace period (the ones that block new
+// requests, see borrow.controller.js#getLateReturnBlock), with their units.
+async function findOverdueTransactions(borrowerId) {
+  const cutoff = new Date(Date.now() - LATE_RETURN_GRACE_DAYS * DAY_MS);
+  const where = { transactionStatus: 'Overdue', expectedReturnDatetime: { [Op.lt]: cutoff } };
+  if (borrowerId) where.borrowerId = borrowerId;
+  return Transaction.findAll({
+    where,
+    include: [
+      { model: Borrower, as: 'borrower', include: [{ model: User, as: 'user' }] },
+      { model: TransactionDetail, as: 'details', include: [{ model: Item, as: 'item', include: [{ model: Equipment, as: 'equipment' }] }] }
+    ],
+    order: [['expectedReturnDatetime', 'ASC']]
+  });
+}
+
+// Everything that currently restricts one borrower, split by reason, so the
+// Settle screen can offer only the reasons that really apply:
+//   damageLoss - damage/loss records not yet Resolved (settled by replacement)
+//   overdue    - equipment past the grace period (settled by returning it)
+//   manualFlag - account flagged by staff with nothing else outstanding
+exports.restrictions = async (req, res) => {
+  const borrowerId = Number(req.params.borrowerId);
+  const borrower = await Borrower.findByPk(borrowerId, { include: [{ model: User, as: 'user' }] });
+  if (!borrower) {
+    const err = new Error('Borrower not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const open = await DamageLossRecord.findAll({
+    where: { borrowerId, resolutionStatus: { [Op.ne]: 'Resolved' } },
+    include: INCLUDE,
+    order: [['id', 'ASC']]
+  });
+  const NEXT_STEP = {
+    'Pending Replacement': 'submit',
+    'Replacement Submitted': 'verify',
+    'Replacement Verified': 'resolve'
+  };
+  const damageLoss = open.map((r) => ({
+    recordId: r.id,
+    transactionCode: r.transaction ? txnCode(r.transaction) : '—',
+    incidentType: r.incidentType,
+    equipmentName: r.item && r.item.equipment ? r.item.equipment.equipmentName : '—',
+    itemCode: r.item ? r.item.itemCode : '—',
+    resolutionStatus: r.resolutionStatus,
+    replacementEquipment: r.replacementEquipment,
+    nextStep: NEXT_STEP[r.resolutionStatus] || null
+  }));
+
+  const overdueTxns = await findOverdueTransactions(borrowerId);
+  const overdue = overdueTxns.map((t) => ({
+    transactionId: t.id,
+    transactionCode: txnCode(t),
+    daysOverdue: Math.floor((Date.now() - new Date(t.expectedReturnDatetime).getTime()) / DAY_MS),
+    items: (t.details || []).filter((d) => d.item).map((d) => ({
+      itemCode: d.item.itemCode,
+      equipmentName: d.item.equipment ? d.item.equipment.equipmentName : '—'
+    }))
+  }));
+
+  const flagged = !!borrower.user && borrower.user.accountStatus === 'Restricted';
+  const anyRecord = await DamageLossRecord.findOne({ where: { borrowerId }, order: [['id', 'DESC']] });
+  res.json({
+    success: true,
+    data: {
+      borrowerId,
+      borrowerName: `${borrower.firstName} ${borrower.lastName}`,
+      flagged,
+      damageLoss,
+      overdue,
+      // A flag with no unresolved record behind it was set by hand.
+      manualFlag: flagged && damageLoss.length === 0 ? { recordId: anyRecord ? anyRecord.id : null } : null
+    }
+  });
 };
 
 async function loadRecordOr404(id) {
@@ -223,6 +345,21 @@ exports.unflag = async (req, res) => {
     err.statusCode = 404;
     throw err;
   }
+  // Unflag is no longer a way around the replacement rule: while a damage or
+  // loss record is unresolved the flag stays, and it lifts on its own when the
+  // last record is resolved (resolve() above). Unflag only lifts a flag staff
+  // set by hand once nothing is outstanding.
+  const outstanding = await DamageLossRecord.count({
+    where: { borrowerId: record.borrowerId, resolutionStatus: { [Op.ne]: 'Resolved' } }
+  });
+  if (outstanding > 0) {
+    const err = new Error(
+      `This borrower still has ${outstanding} unresolved damage/loss record(s). Settle the replacement first - the flag lifts automatically when the last one is resolved.`
+    );
+    err.statusCode = 409;
+    throw err;
+  }
+
   const user = record.borrower.user;
   user.accountStatus = 'Active';
   await user.save();

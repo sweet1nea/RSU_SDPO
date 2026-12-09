@@ -30,7 +30,7 @@
     return document.getElementById(id);
   };
 
-  var pageSubtitle = $("pageSubtitle");
+  var equipmentSummary = $("equipmentSummary");
   var openAddBtn = $("openAddBtn");
   var searchInput = $("searchInput");
   var toolbarCount = $("toolbarCount");
@@ -332,6 +332,37 @@
     );
   }
 
+  // Summary cards for the whole inventory (not the search/category filter).
+  // Stock levels use the same shared thresholds as the card badges below.
+  function renderSummary() {
+    var list = state.equipment, units = 0, avail = 0, borrowed = 0, reserved = 0, low = 0, critical = 0, out = 0;
+    list.forEach(function (e) {
+      units += e.totalQty || 0;
+      avail += e.availableQty || 0;
+      borrowed += e.borrowedQty || 0;
+      reserved += e.reservedQty || 0;
+      if ((e.availableQty || 0) <= 0) out += 1;
+      else {
+        var level = window.EquipmentUI.stockLevel(e.availableQty, e.totalQty);
+        if (level === "limited") low += 1;
+        else if (level === "low") critical += 1;
+      }
+    });
+    var cards = [
+      ["Equipment Types", list.length, "tone-gray"],
+      ["Total Units", units, "tone-gray"],
+      ["Available", avail, "tone-green"],
+      ["Borrowed", borrowed, "tone-blue"],
+      ["Reserved", reserved, "tone-purple"],
+      ["Low Stock", low, "tone-amber"],
+      ["Critical Stock", critical, "tone-red"],
+      ["Out of Stock", out, "tone-red"]
+    ];
+    equipmentSummary.innerHTML = cards.map(function (c) {
+      return '<div class="summary-card ' + c[2] + '"><b>' + c[1] + "</b>" + c[0] + "</div>";
+    }).join("");
+  }
+
   function renderGrid() {
     var filtered = getFilteredEquipment();
     equipmentGrid.innerHTML = filtered.length
@@ -340,7 +371,7 @@
 
     toolbarCount.textContent =
       "Showing " + filtered.length + " of " + state.equipment.length + " equipment types";
-    pageSubtitle.textContent = "Total: " + state.equipment.length + " equipment types (each may have several units)";
+    renderSummary();
   }
 
   equipmentGrid.addEventListener("click", function (e) {

@@ -6,9 +6,10 @@
 // can't credit the restored unit to stock twice).
 
 jest.mock('../../models', () => ({
-  DamageLossRecord: { findAll: jest.fn(), findByPk: jest.fn(), update: jest.fn(), count: jest.fn() },
+  DamageLossRecord: { findAll: jest.fn(), findOne: jest.fn(), findByPk: jest.fn(), update: jest.fn(), count: jest.fn() },
   Transaction: { findByPk: jest.fn(), update: jest.fn(), findAll: jest.fn().mockResolvedValue([]) },
   Borrower: { findByPk: jest.fn() },
+  TransactionDetail: {},
   User: {},
   Item: { findByPk: jest.fn() },
   Equipment: { increment: jest.fn() },
@@ -19,7 +20,7 @@ jest.mock('../../helpers/notify', () => ({ notifyBorrower: jest.fn() }));
 jest.mock('../../helpers/transactionLog', () => ({ logStatusChange: jest.fn() }));
 
 const models = require('../../models');
-const { DamageLossRecord, Transaction, Item, Equipment, sequelize } = models;
+const { DamageLossRecord, Transaction, Borrower, Item, Equipment, sequelize } = models;
 const { notifyBorrower } = require('../../helpers/notify');
 const ctrl = require('../../controllers/damageLoss.controller');
 
@@ -130,5 +131,96 @@ describe('PATCH /api/damage-loss/:id/resolve', () => {
     await expect(ctrl.resolve({ params: { id: 1 }, user: { id: 2 } }, mockRes())).rejects.toMatchObject({ statusCode: 409 });
     expect(Item.findByPk).not.toHaveBeenCalled();
     expect(Equipment.increment).not.toHaveBeenCalled();
+  });
+});
+
+describe('Account Restrictions - overdue-only borrowers, reasons, and unflag', () => {
+  const overdueTxn = (overrides = {}) => ({
+    id: 66,
+    borrowerId: 8,
+    transactionStatus: 'Overdue',
+    expectedReturnDatetime: new Date(Date.now() - 20 * 86400000),
+    createdAt: new Date(),
+    borrower: { firstName: 'Ana', lastName: 'Cruz', borrowerCategory: 'Student', collegeOrUnit: 'CBA', user: { accountStatus: 'Active' } },
+    details: [{ item: { itemCode: 'BB-01', equipment: { equipmentName: 'Basketball' } } }],
+    ...overrides
+  });
+
+  test('a borrower blocked only by overdue equipment (no damage/loss record) still gets a row', async () => {
+    DamageLossRecord.findAll.mockResolvedValueOnce([]);
+    Transaction.findAll.mockResolvedValueOnce([overdueTxn()]);
+    const res = mockRes();
+    await ctrl.list({}, res);
+    const rows = res.json.mock.calls[0][0].data;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: 'overdue', borrowerId: 8, incidentType: 'Overdue', equipmentName: 'Basketball' });
+    expect(rows[0].overdueBlock.daysOverdue).toBe(20);
+  });
+
+  test('a borrower who already has a record is not added twice', async () => {
+    const rec = baseRecord({ borrowerId: 8 });
+    DamageLossRecord.findAll.mockResolvedValueOnce([rec]);
+    Transaction.findAll.mockResolvedValueOnce([overdueTxn()]).mockResolvedValueOnce([overdueTxn()]);
+    const res = mockRes();
+    await ctrl.list({}, res);
+    expect(res.json.mock.calls[0][0].data).toHaveLength(1);
+  });
+
+  test('restrictions() reports both reasons when a borrower has an open record and an overdue transaction', async () => {
+    Borrower.findByPk.mockResolvedValueOnce({ firstName: 'Ana', lastName: 'Cruz', user: { accountStatus: 'Restricted' } });
+    DamageLossRecord.findAll.mockResolvedValueOnce([baseRecord({ id: 4, resolutionStatus: 'Replacement Submitted' })]);
+    Transaction.findAll.mockResolvedValueOnce([overdueTxn()]);
+    DamageLossRecord.findOne.mockResolvedValueOnce({ id: 4 });
+    const res = mockRes();
+    await ctrl.restrictions({ params: { borrowerId: '8' } }, res);
+    const d = res.json.mock.calls[0][0].data;
+    expect(d.damageLoss).toHaveLength(1);
+    expect(d.damageLoss[0]).toMatchObject({ recordId: 4, nextStep: 'verify' });
+    expect(d.overdue).toHaveLength(1);
+    expect(d.overdue[0]).toMatchObject({ transactionId: 66, items: [{ itemCode: 'BB-01', equipmentName: 'Basketball' }] });
+    expect(d.manualFlag).toBeNull();
+  });
+
+  test('restrictions() reports only the overdue reason when there is no damage/loss record', async () => {
+    Borrower.findByPk.mockResolvedValueOnce({ firstName: 'Ana', lastName: 'Cruz', user: { accountStatus: 'Active' } });
+    DamageLossRecord.findAll.mockResolvedValueOnce([]);
+    Transaction.findAll.mockResolvedValueOnce([overdueTxn()]);
+    DamageLossRecord.findOne.mockResolvedValueOnce(null);
+    const res = mockRes();
+    await ctrl.restrictions({ params: { borrowerId: '8' } }, res);
+    const d = res.json.mock.calls[0][0].data;
+    expect(d.damageLoss).toEqual([]);
+    expect(d.overdue).toHaveLength(1);
+    expect(d.manualFlag).toBeNull();
+  });
+
+  test('restrictions() treats a flag with nothing outstanding as a manual flag', async () => {
+    Borrower.findByPk.mockResolvedValueOnce({ firstName: 'Ana', lastName: 'Cruz', user: { accountStatus: 'Restricted' } });
+    DamageLossRecord.findAll.mockResolvedValueOnce([]);
+    Transaction.findAll.mockResolvedValueOnce([]);
+    DamageLossRecord.findOne.mockResolvedValueOnce({ id: 9 });
+    const res = mockRes();
+    await ctrl.restrictions({ params: { borrowerId: '8' } }, res);
+    expect(res.json.mock.calls[0][0].data.manualFlag).toEqual({ recordId: 9 });
+  });
+
+  test('unflag is refused while a damage/loss record is unresolved (no bypass of the replacement rule)', async () => {
+    const record = baseRecord();
+    record.borrower.user.accountStatus = 'Restricted';
+    DamageLossRecord.findByPk.mockResolvedValue(record);
+    DamageLossRecord.count.mockResolvedValueOnce(2);
+    await expect(ctrl.unflag({ params: { id: 1 } }, mockRes())).rejects.toMatchObject({ statusCode: 409 });
+    expect(record.borrower.user.accountStatus).toBe('Restricted');
+    expect(notifyBorrower).not.toHaveBeenCalled();
+  });
+
+  test('unflag lifts a manual flag when nothing is outstanding', async () => {
+    const record = baseRecord();
+    record.borrower.user.accountStatus = 'Restricted';
+    DamageLossRecord.findByPk.mockResolvedValue(record);
+    DamageLossRecord.count.mockResolvedValueOnce(0);
+    await ctrl.unflag({ params: { id: 1 } }, mockRes());
+    expect(record.borrower.user.accountStatus).toBe('Active');
+    expect(notifyBorrower).toHaveBeenCalled();
   });
 });

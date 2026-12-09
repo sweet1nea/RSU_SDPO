@@ -941,6 +941,7 @@ exports.INCLUDE = INCLUDE;
 exports.serialize = serialize;
 exports.txnCode = txnCode;
 exports.getLateReturnBlock = getLateReturnBlock;
+exports.LATE_RETURN_GRACE_DAYS = LATE_RETURN_GRACE_DAYS;
 exports.loadTransactionOr404 = loadTransactionOr404;
 exports.assertStatus = assertStatus;
 exports.assertStatusIn = assertStatusIn;

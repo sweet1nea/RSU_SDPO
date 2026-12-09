@@ -39,7 +39,7 @@
       { key: 'transactions', label: 'Transactions', href: base + 'pages/admin/transaction-management.html', icon: base + 'assets/images/icon-transaction.png' }
     ]},
     { section: 'Management', items: [
-      { key: 'damage-loss', label: 'Damage & Loss Records', href: base + 'pages/admin/damage-loss-management.html', icon: base + 'assets/images/icon-box-important.png' },
+      { key: 'damage-loss', label: 'Account Restrictions', href: base + 'pages/admin/damage-loss-management.html', icon: base + 'assets/images/icon-box-important.png' },
       { key: 'borrowers', label: 'Borrowers', href: base + 'pages/admin/borrowers.html', icon: base + 'assets/icons/icon-clipboard.svg' },
       { key: 'qr', label: 'QR Management', href: base + 'pages/admin/qr-management.html', icon: base + 'assets/images/icon-qr-code.png' }
     ]},

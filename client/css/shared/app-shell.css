@@ -203,3 +203,17 @@ main{
 .content.pin-top>.pin-list{flex:1 1 auto;min-height:0;overflow:auto}
 .pin-list table thead th{position:sticky;top:0;z-index:2;background:var(--softline,#f1f5f9)}
 @media(max-width:760px){.content.pin-top{display:block;overflow:visible}.content.pin-top>.pin-list{overflow:visible}}
+
+/* Summary cards - the same look as the status cards on Transaction Management.
+   Read-only counters: a tinted card with a coloured left edge, a number and a
+   label. Pick a tone with .tone-amber / -green / -blue / -red / -purple / -gray.
+   One row on wide screens (the page sets the column count), wraps below that. */
+.summary-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;min-width:0}
+.summary-card{border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-left:3px solid currentColor;border-radius:9px;padding:6px 8px;font-size:11px;line-height:1.2;min-width:0;cursor:default;background:#f1f5f9;color:#62748e}
+.summary-card b{display:block;font-size:15px;margin-bottom:1px;color:inherit}
+.summary-card.tone-amber{background:#fef3c7;color:#a16207}
+.summary-card.tone-green{background:#d1fae5;color:#059669}
+.summary-card.tone-blue{background:#dbeafe;color:#2563eb}
+.summary-card.tone-red{background:#fee2e2;color:#dc2626}
+.summary-card.tone-purple{background:#ede9fe;color:#7c3aed}
+.summary-card.tone-gray{background:#f1f5f9;color:#62748e}
