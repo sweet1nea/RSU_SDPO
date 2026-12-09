@@ -89,9 +89,20 @@ const TXN_INCLUDE_FOR_REPORTS = [
   {
     model: TransactionDetail,
     as: 'details',
-    include: [{ model: Item, as: 'item', include: [{ model: Equipment, as: 'equipment', include: [{ model: Category, as: 'category' }] }] }]
+    include: [
+      { model: Equipment, as: 'equipment' },
+      { model: Item, as: 'item', include: [{ model: Equipment, as: 'equipment', include: [{ model: Category, as: 'category' }] }] }
+    ]
   }
 ];
+
+// A self-service request names its equipment on the detail row; a unit is
+// only assigned on approval. Requests cancelled or rejected before that have
+// no unit, so the name must come from the detail's own equipment first.
+function detailEquipmentName(d) {
+  const eq = (d.item && d.item.equipment) || d.equipment;
+  return eq ? eq.equipmentName : 'Unknown';
+}
 
 // Statuses a transaction only ever reaches once it has actually been
 // approved (transactionStatus is set to 'Approved' by borrow.controller.js's
@@ -117,7 +128,7 @@ exports.borrowing = async (req, res) => {
   txns.forEach((t) => {
     const byEquipment = new Map();
     (t.details || []).forEach((d) => {
-      const name = d.item && d.item.equipment ? d.item.equipment.equipmentName : 'Unknown';
+      const name = detailEquipmentName(d);
       byEquipment.set(name, (byEquipment.get(name) || 0) + 1);
     });
     const borrowerName = t.borrower ? `${t.borrower.firstName} ${t.borrower.lastName}` : 'Unknown Borrower';
@@ -206,7 +217,7 @@ exports.overdue = async (req, res) => {
     const borrowerName = t.borrower ? `${t.borrower.firstName} ${t.borrower.lastName}` : 'Unknown Borrower';
     const byEquipment = new Map();
     (t.details || []).forEach((d) => {
-      const name = d.item && d.item.equipment ? d.item.equipment.equipmentName : 'Unknown';
+      const name = detailEquipmentName(d);
       byEquipment.set(name, (byEquipment.get(name) || 0) + 1);
     });
     // Days late: measured to the actual return when it has happened, otherwise to now.
@@ -319,7 +330,7 @@ exports.history = async (req, res) => {
     const borrowerName = t.borrower ? `${t.borrower.firstName} ${t.borrower.lastName}` : 'Unknown Borrower';
     const byEquipment = new Map();
     (t.details || []).forEach((d) => {
-      const name = d.item && d.item.equipment ? d.item.equipment.equipmentName : 'Unknown';
+      const name = detailEquipmentName(d);
       byEquipment.set(name, (byEquipment.get(name) || 0) + 1);
     });
     byEquipment.forEach((qty, name) => {

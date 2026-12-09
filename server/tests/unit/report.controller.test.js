@@ -467,3 +467,33 @@ describe('GET /api/reports/transaction-log', () => {
     expect(payload.data.byDay['5'][0]).toMatchObject({ dbId: 101, id: 'TN101-2026' });
   });
 });
+
+describe('reports: requests that never got a unit assigned', () => {
+  // A self-service request names equipment on its detail row; units are only
+  // assigned on approval, so a cancelled/pending one has detail.item === null.
+  const unassigned = (equipment) => ({ id: 901, item: null, equipment });
+
+  test('borrowing report names the equipment from the detail row instead of "Unknown"', async () => {
+    const shuttle = makeEquipment({ equipmentName: 'Shuttlecock' });
+    Transaction.findAll.mockResolvedValue([
+      makeTransaction({ transactionStatus: 'Cancelled', borrower: makeBorrower(), details: [unassigned(shuttle)] })
+    ]);
+    const res = mockRes();
+    await ctrl.borrowing({ query: { quarter: '1', year: '2026' } }, res);
+    const rows = res.json.mock.calls[0][0].data.data;
+    expect(rows).toHaveLength(1);
+    expect(rows[0][2]).toBe('Shuttlecock');
+    expect(JSON.stringify(rows)).not.toContain('Unknown');
+  });
+
+  test('history report does the same', async () => {
+    const shuttle = makeEquipment({ equipmentName: 'Shuttlecock' });
+    Transaction.findAll.mockResolvedValue([
+      makeTransaction({ transactionStatus: 'Cancelled', borrower: makeBorrower(), details: [unassigned(shuttle)] })
+    ]);
+    const res = mockRes();
+    await ctrl.history({ query: { quarter: '1', year: '2026' } }, res);
+    expect(JSON.stringify(res.json.mock.calls[0][0].data.data)).toContain('Shuttlecock (1)');
+    expect(JSON.stringify(res.json.mock.calls[0][0].data.data)).not.toContain('Unknown');
+  });
+});
