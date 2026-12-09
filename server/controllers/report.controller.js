@@ -268,7 +268,7 @@ exports.colleges = async (req, res) => {
 exports.utilization = async (req, res) => {
   const { start, end, year, quarter } = quarterRange(req);
   const [equipment, details] = await Promise.all([
-    Equipment.findAll({ include: [{ model: Category, as: 'category' }] }),
+    Equipment.findAll({ include: [{ model: Category, as: 'category' }, { model: Item, as: 'items', attributes: ['availabilityStatus'] }] }),
     TransactionDetail.findAll({
       include: [
         { model: Transaction, as: 'transaction', attributes: ['requestDatetime'], where: { requestDatetime: { [Op.gte]: start, [Op.lt]: end } } },
@@ -288,7 +288,7 @@ exports.utilization = async (req, res) => {
     e.equipmentName,
     e.category ? e.category.categoryName : '—',
     String(countByEquipment.get(e.id) || 0),
-    String(e.availableQuantity)
+    String((e.items || []).length ? e.items.filter((i) => i.availabilityStatus === 'Available').length : e.availableQuantity)
   ]);
 
   const reportData = {
@@ -364,19 +364,22 @@ exports.inventory = async (req, res) => {
     // release/return workflow), so count that directly instead of deriving
     // it arithmetically.
     const borrowed = items.filter((i) => i.availabilityStatus === 'Borrowed').length;
+    // Available is counted from the units too (same as the dashboard and the
+    // Equipment Showroom), not read from the running counter, which can drift.
+    const available = items.length ? items.filter((i) => i.availabilityStatus === 'Available').length : e.availableQuantity;
     if (registered === 0 && e.totalQuantity > 0) missingItems += 1;
     return [
       e.equipmentName,
       e.category ? e.category.categoryName : '—',
       String(e.totalQuantity),
-      String(e.availableQuantity),
+      String(available),
       String(borrowed),
       String(registered)
     ];
   });
 
   const totalUnits = equipment.reduce((n, e) => n + e.totalQuantity, 0);
-  const totalAvailable = equipment.reduce((n, e) => n + e.availableQuantity, 0);
+  const totalAvailable = data.reduce((n, row) => n + Number(row[3]), 0);
 
   const reportData = {
     title: 'EQUIPMENT INVENTORY REPORT',

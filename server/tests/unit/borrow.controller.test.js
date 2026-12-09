@@ -81,17 +81,20 @@ const selfReq = (items, extra = {}) => ({ user: { id: 9 }, body: { items, expect
 describe('createSelfRequest — Green/Yellow/Red availability-threshold caps', () => {
   test('Red tier (1-3 available) blocks borrowing entirely, even for quantity 1', async () => {
     Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Volleyball', availableQuantity: 2 });
+    Item.count.mockResolvedValueOnce(2); // Available units, counted from the units themselves
     await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 1 }]), mockRes())).rejects.toMatchObject({ statusCode: 409 });
     expect(Item.update).not.toHaveBeenCalled();
   });
 
   test('Yellow tier (4-5 available) caps at 1 unit — requesting 2 is rejected', async () => {
     Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Basketball', availableQuantity: 5 });
+    Item.count.mockResolvedValueOnce(5); // Available units, counted from the units themselves
     await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 2 }]), mockRes())).rejects.toMatchObject({ statusCode: 409 });
   });
 
   test('splitting a quantity across two rows of the same equipment cannot bypass the cap', async () => {
     Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Basketball', availableQuantity: 5 });
+    Item.count.mockResolvedValueOnce(5); // Available units, counted from the units themselves
     await expect(
       ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 1 }, { equipmentId: 1, quantity: 1 }]), mockRes())
     ).rejects.toMatchObject({ statusCode: 409 });
@@ -100,6 +103,7 @@ describe('createSelfRequest — Green/Yellow/Red availability-threshold caps', (
   test('Yellow tier (4-5 available) allows exactly 1 unit without reserving it yet', async () => {
     const equipment = { id: 1, equipmentName: 'Basketball', availableQuantity: 5, decrement: jest.fn().mockResolvedValue() };
     Equipment.findByPk.mockResolvedValueOnce(equipment);
+    Item.count.mockResolvedValueOnce(5); // Available units, counted from the units themselves
     Item.findAll.mockResolvedValueOnce([{ id: 101, equipmentId: 1, itemCode: 'EQ-001-001' }]);
     Transaction.create.mockResolvedValueOnce({ id: 55 });
     Transaction.findByPk.mockResolvedValueOnce(stubFindByPkResult({ id: 55 }));
@@ -114,12 +118,14 @@ describe('createSelfRequest — Green/Yellow/Red availability-threshold caps', (
 
   test('Green tier (>5 available) caps at 2 units — requesting 3 is rejected', async () => {
     Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Cones', availableQuantity: 20 });
+    Item.count.mockResolvedValueOnce(20); // Available units, counted from the units themselves
     await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 3 }]), mockRes())).rejects.toMatchObject({ statusCode: 409 });
   });
 
   test('Green tier (>5 available) allows exactly 2 units without reserving them yet', async () => {
     const equipment = { id: 1, equipmentName: 'Cones', availableQuantity: 20, decrement: jest.fn().mockResolvedValue() };
     Equipment.findByPk.mockResolvedValueOnce(equipment);
+    Item.count.mockResolvedValueOnce(20); // Available units, counted from the units themselves
     Item.findAll.mockResolvedValueOnce([
       { id: 201, equipmentId: 1, itemCode: 'EQ-001-001' },
       { id: 202, equipmentId: 1, itemCode: 'EQ-001-002' }
@@ -137,11 +143,12 @@ describe('createSelfRequest — Green/Yellow/Red availability-threshold caps', (
   test('still rejects with insufficient-stock when fewer units are actually Available than the cap allows', async () => {
     const equipment = { id: 1, equipmentName: 'Cones', availableQuantity: 20, decrement: jest.fn() };
     Equipment.findByPk.mockResolvedValueOnce(equipment);
+    Item.count.mockResolvedValueOnce(20); // Available units, counted from the units themselves
     Item.findAll.mockResolvedValueOnce([{ id: 201, equipmentId: 1, itemCode: 'EQ-001-001' }]);
 
     await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 2 }]), mockRes())).rejects.toMatchObject({ statusCode: 409 });
     expect(equipment.decrement).not.toHaveBeenCalled();
-    expect(Item.count).not.toHaveBeenCalled(); // totalQuantity unknown here — no registration-gap check possible
+    expect(Item.count).toHaveBeenCalledTimes(1); // only the Available-unit count; totalQuantity unknown here — no registration-gap check possible
   });
 
   // 2026-10 bug report: "quantity is 10, they borrow 2" got the same
@@ -152,6 +159,7 @@ describe('createSelfRequest — Green/Yellow/Red availability-threshold caps', (
   test('a QR-registration gap (fewer Item rows than totalQuantity) gets its own distinct message', async () => {
     const equipment = { id: 51, equipmentName: 'Shuttle Cock', availableQuantity: 10, totalQuantity: 10, decrement: jest.fn() };
     Equipment.findByPk.mockResolvedValueOnce(equipment);
+    Item.count.mockResolvedValueOnce(10); // Available units, counted from the units themselves
     Item.findAll.mockResolvedValueOnce([]); // zero units ever registered
     Item.count.mockResolvedValueOnce(0);
 
@@ -166,6 +174,7 @@ describe('createSelfRequest — Green/Yellow/Red availability-threshold caps', (
   test('a genuine stock shortage (registered units all Borrowed/Reserved) keeps the original message', async () => {
     const equipment = { id: 1, equipmentName: 'Table Tennis Ball', availableQuantity: 12, totalQuantity: 12, decrement: jest.fn() };
     Equipment.findByPk.mockResolvedValueOnce(equipment);
+    Item.count.mockResolvedValueOnce(12); // Available units, counted from the units themselves
     Item.findAll.mockResolvedValueOnce([{ id: 301, equipmentId: 1, itemCode: 'TTB-001-01' }]); // 1 of 2 requested
     Item.count.mockResolvedValueOnce(12); // all 12 units are registered — nothing missing
 
@@ -176,9 +185,22 @@ describe('createSelfRequest — Green/Yellow/Red availability-threshold caps', (
   });
 });
 
+describe('createSelfRequest — limit uses the real unit count, not the running counter', () => {
+  test('a drifted counter (says 20, only 3 units truly Available) cannot lift the Red-tier block', async () => {
+    Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Cones', availableQuantity: 20, totalQuantity: 20 });
+    Item.count.mockResolvedValueOnce(3); // what the showroom and dashboard show
+    await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 1 }]), mockRes())).rejects.toMatchObject({
+      statusCode: 409,
+      message: expect.stringMatching(/low in stock \(3 available\)|15% minimum-stock/)
+    });
+    expect(Item.update).not.toHaveBeenCalled();
+  });
+});
+
 describe('createSelfRequest — 15%-of-total minimum-stock floor', () => {
   test('blocks borrowing at the 15%-of-total floor, even where the Yellow band alone would allow 1 unit', async () => {
     Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Cones', availableQuantity: 5, totalQuantity: 30 });
+    Item.count.mockResolvedValueOnce(5); // Available units, counted from the units themselves
     await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 1 }]), mockRes())).rejects.toMatchObject({
       statusCode: 409,
       message: expect.stringMatching(/15% minimum-stock threshold/)
@@ -189,6 +211,7 @@ describe('createSelfRequest — 15%-of-total minimum-stock floor', () => {
   test('still allows borrowing just above the floor', async () => {
     const equipment = { id: 1, equipmentName: 'Cones', availableQuantity: 6, totalQuantity: 20, decrement: jest.fn().mockResolvedValue() };
     Equipment.findByPk.mockResolvedValueOnce(equipment);
+    Item.count.mockResolvedValueOnce(6); // Available units, counted from the units themselves
     Item.findAll.mockResolvedValueOnce([
       { id: 301, equipmentId: 1, itemCode: 'EQ-001-001' },
       { id: 302, equipmentId: 1, itemCode: 'EQ-001-002' }
@@ -208,11 +231,13 @@ describe('createSelfRequest — 15%-of-total minimum-stock floor', () => {
     // Yellow band (cap 1), not the fixed Red band, so this isolates the floor's
     // own rounding behavior from the fixed-band cap.
     Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Rackets', availableQuantity: 4, totalQuantity: 21 });
+    Item.count.mockResolvedValueOnce(4); // Available units, counted from the units themselves
     await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 1 }]), mockRes())).rejects.toMatchObject({ statusCode: 409 });
   });
 
   test('a fixed-band Red rejection keeps its own message when totalQuantity is unknown', async () => {
     Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Volleyball', availableQuantity: 2 });
+    Item.count.mockResolvedValueOnce(2); // Available units, counted from the units themselves
     await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 1 }]), mockRes())).rejects.toMatchObject({
       statusCode: 409,
       message: expect.stringMatching(/minimum-stock guideline/)
@@ -283,6 +308,7 @@ describe('createSelfRequest — idempotent submission and notifications', () => 
   function successfulSubmission(id) {
     const equipment = { id: 1, equipmentName: 'Cones', availableQuantity: 20, decrement: jest.fn().mockResolvedValue() };
     Equipment.findByPk.mockResolvedValueOnce(equipment);
+    Item.count.mockResolvedValueOnce(20); // Available units, counted from the units themselves
     Item.findAll.mockResolvedValueOnce([{ id: 201, equipmentId: 1, itemCode: 'EQ-001-001' }]);
     Transaction.create.mockResolvedValueOnce({ id });
     Transaction.findByPk.mockResolvedValueOnce(stubFindByPkResult({ id }));
@@ -331,6 +357,8 @@ describe('create — staff walk-in / emergency borrowing is not limited by the s
     Item.findAll.mockResolvedValue([{ id: 11, equipmentId: 3, availabilityStatus: 'Available' }]);
     Item.update.mockResolvedValue([1]);
     Equipment.findAll.mockResolvedValue([equipmentRow]);
+    // Units still Available after this walk-in's items were reserved.
+    Item.count.mockResolvedValue(equipmentRow.availableQuantity - 1);
     Equipment.decrement.mockResolvedValue();
     Transaction.create.mockResolvedValue({ id: 50 });
     Transaction.findByPk.mockResolvedValue(stubFindByPkResult({ id: 50 }));

@@ -423,8 +423,12 @@ exports.create = async (req, res) => {
     const beyondLimit = [];
     for (const [equipmentId, qty] of Object.entries(byEquipment)) {
       const eq = (stockRows || []).find((e) => String(e.id) === String(equipmentId));
-      if (eq && qty > maxBorrowableUnits(eq.availableQuantity, eq.totalQuantity)) {
-        beyondLimit.push(`${eq.equipmentName} (${eq.availableQuantity} of ${eq.totalQuantity} available before this transaction, ${qty} lent)`);
+      if (eq) {
+        // Units available before this walk-in = still-Available now + the ones just reserved.
+        const before = (await Item.count({ where: { equipmentId, availabilityStatus: 'Available' }, transaction: t })) + qty;
+        if (qty > maxBorrowableUnits(before, eq.totalQuantity)) {
+          beyondLimit.push(`${eq.equipmentName} (${before} of ${eq.totalQuantity} available before this transaction, ${qty} lent)`);
+        }
       }
     }
     if (beyondLimit.length) {
@@ -543,8 +547,16 @@ exports.createSelfRequest = async (req, res) => {
           throw httpError(404, `Equipment #${equipmentId} not found`);
         }
 
-        const cap = maxBorrowableUnits(equipment.availableQuantity, equipment.totalQuantity);
-        if (quantity > cap) {
+        // Counted from the units themselves (what the showroom and dashboard
+        // show), not the equipment row's running counter, so the limit and the
+        // number the borrower sees can never disagree.
+        const availableUnits = await Item.count({ where: { equipmentId, availabilityStatus: 'Available' }, transaction: t });
+        equipment.availableQuantity = availableUnits;
+        const cap = maxBorrowableUnits(availableUnits, equipment.totalQuantity);
+        // When there are physically fewer Available units than requested, the
+        // shortage / not-registered message below is the accurate one, so the
+        // policy cap only speaks when enough units exist but the cap forbids them.
+        if (quantity > cap && availableUnits >= quantity) {
           const atFloor =
             cap === 0 &&
             Number.isFinite(equipment.totalQuantity) &&
