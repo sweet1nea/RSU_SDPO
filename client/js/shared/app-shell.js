@@ -39,6 +39,28 @@
     document.head.appendChild(t);
   })();
 
+  // Count in-flight requests so loading states (progress bar, skeletons, sync ring)
+  // can follow them. Wraps fetch only to observe it; requests and responses are untouched.
+  (function () {
+    if (window.__rsuBusy || !window.fetch) return;
+    var state = window.__rsuBusy = { count: 0 };
+    var orig = window.fetch;
+    function change(d) {
+      state.count = Math.max(0, state.count + d);
+      document.dispatchEvent(new CustomEvent('rsu:busy', { detail: state.count }));
+    }
+    window.fetch = function () {
+      change(1);
+      var p = orig.apply(this, arguments);
+      p.then(function () { change(-1); }, function () { change(-1); });
+      return p;
+    };
+    var m = document.createElement('script');
+    m.src = base + 'js/shared/ui-motion.js';
+    m.defer = true;
+    document.head.appendChild(m);
+  })();
+
   var ADMIN_NAV = [
     { section: 'Main System', items: [
       { key: 'dashboard', label: 'Dashboard', href: base + 'pages/admin/dashboard.html', icon: base + 'assets/icons/icon-dashboard.svg' },

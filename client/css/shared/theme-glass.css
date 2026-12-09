@@ -124,3 +124,26 @@ button:active:not(:disabled){filter:brightness(.92)}
 .sidebar .nav a:active{transform:scale(.98)}
 .summary-card,.count,.card{transition:transform .15s ease,box-shadow .15s ease}
 .summary-card:hover,.count:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(15,23,42,.1)}
+
+/* ---- Loading feedback (progress bar, sync ring, skeletons, busy buttons) ---- */
+@keyframes rsu-shimmer{0%{background-position:-220px 0}100%{background-position:calc(220px + 100%) 0}}
+@keyframes rsu-spin{to{transform:rotate(360deg)}}
+@keyframes rsu-bar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+.rsu-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:3000;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .2s ease}
+.rsu-progress::before{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,var(--green),#d97706,transparent);border-radius:3px}
+.rsu-progress.on{opacity:1}.rsu-progress.on::before{animation:rsu-bar 1.1s ease-in-out infinite}
+.rsu-sync{display:inline-block;width:16px;height:16px;margin-right:10px;border-radius:50%;border:2px solid rgba(0,153,102,.25);border-top-color:var(--green);animation:rsu-spin .8s linear infinite;vertical-align:middle}
+.rsu-sync[hidden]{display:none}
+
+.sk{display:inline-block;border-radius:8px;background:linear-gradient(90deg,rgba(148,163,184,.18) 25%,rgba(148,163,184,.34) 37%,rgba(148,163,184,.18) 63%);background-size:220px 100%;background-repeat:no-repeat;background-color:rgba(148,163,184,.18);animation:rsu-shimmer 1.3s ease-in-out infinite}
+.sk-line{height:10px;display:block}
+.sk-circle{width:36px;height:36px;border-radius:50%;flex:none}
+.sk-img{width:100%;height:120px;border-radius:12px}
+.sk-person{display:flex;align-items:center;gap:10px}.sk-lines{display:grid;gap:6px;flex:1}
+.sk-row td{height:52px}
+.sk-card{display:grid;gap:10px;padding:14px;border-radius:var(--r-card);background:var(--glass-bg-strong);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow)}
+
+/* Buttons that are saving: small spinner before the label */
+button.is-busy{position:relative;cursor:progress}
+button.is-busy::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-2px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:rsu-spin .7s linear infinite}
+@media (prefers-reduced-motion:reduce){.sk,.rsu-sync,button.is-busy::before,.rsu-progress.on::before{animation:none!important}}
