@@ -144,7 +144,15 @@ async function usageTrend(term, where = {}) {
 function requestFigures(termTxns, term) {
   const count = (statuses) => termTxns.filter((t) => statuses.includes(t.transactionStatus)).length;
   const returnedTxns = termTxns.filter((t) => inTerm(t.returnDatetime, term));
+  // Current status of every request in the term, one entry per status the
+  // Transactions list can filter by. Same rows as the other figures here, so
+  // the boxes always add up to totalTransactions.
+  const statusCounts = {};
+  termTxns.forEach((t) => {
+    statusCounts[t.transactionStatus] = (statusCounts[t.transactionStatus] || 0) + 1;
+  });
   return {
+    statusCounts,
     totalTransactions: termTxns.length,
     pendingRequests: count(OPEN_REQUEST),
     awaitingReview: count(AWAITING_REVIEW),

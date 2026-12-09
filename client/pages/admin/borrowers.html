@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Borrowers | RSU-SDPO</title>
+  <link rel="stylesheet" href="../../css/shared/app-shell.css">
+  <style>
+    body{font-size:14px}
+    .content{padding:16px 32px 24px}
+    .filters{display:flex;gap:10px;flex-wrap:wrap;padding:18px 0 14px}
+    .filters input,.filters select{height:40px;border:1px solid #e2e8f0;border-radius:10px;padding:0 12px;background:#fff;font:inherit;color:#314158}
+    .filters input{flex:1 1 260px;min-width:200px}
+    .count-note{color:#62748e;font-size:12px;padding:0 2px 8px}
+    .records-card{background:#fff;border:1px solid #f1f5f9;border-radius:18px;overflow:auto}
+    .records-table{border-collapse:collapse;min-width:820px;width:100%}
+    .records-table th{border-bottom:1px solid #e2e8f0;color:#62748e;font-size:12px;font-weight:700;height:52px;padding:0 18px;text-align:left;text-transform:uppercase;white-space:nowrap}
+    .records-table td{border-bottom:1px solid #f1f5f9;height:54px;padding:8px 18px;vertical-align:middle}
+    .records-table tr:last-child td{border-bottom:0}
+    .name{font-weight:600;color:#0f172b;white-space:nowrap}
+    .pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+    .pill.ok{background:#ecfdf5;color:#007a55}.pill.flag{background:#fef2f2;color:#c10007}.pill.other{background:#f1f5f9;color:#45556c}
+    .empty{padding:28px;text-align:center;color:#62748e}
+    @media(max-width:650px){.content{padding:12px}}
+  </style>
+</head>
+<body>
+  <div id="app-root" data-pin-list data-page="borrowers" data-title="Borrowers" data-subtitle="Registered borrower accounts">
+    <section class="filters">
+      <input id="search" type="search" placeholder="Search by name, email, college or unit..." aria-label="Search borrowers">
+      <select id="typeFilter" aria-label="Borrower type"><option value="">All Borrower Types</option></select>
+      <select id="statusFilter" aria-label="Account status"><option value="">All Accounts</option><option value="Active">Active</option><option value="Restricted">Flagged (Restricted)</option></select>
+    </section>
+    <div class="count-note">Showing <b id="shown">0</b> of <b id="total">0</b> borrowers</div>
+    <section class="records-card pin-list" aria-label="Borrowers">
+      <table class="records-table"><thead><tr><th>Borrower</th><th>Borrower Type</th><th>College / Unit</th><th>Email</th><th>Account</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table>
+    </section>
+  </div>
+  <script src="../../js/shared/api.js"></script>
+  <script src="../../js/shared/app-shell.js"></script>
+  <script>
+    const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let borrowers=[];
+    const search=document.getElementById('search'),typeFilter=document.getElementById('typeFilter'),statusFilter=document.getElementById('statusFilter');
+    // Account status comes straight from the account record: Restricted means the
+    // account is flagged for damaged/lost equipment. An overdue block is separate
+    // (see Transactions) and is not shown here.
+    const accountOf=b=>(b.user&&b.user.accountStatus)||'—';
+    function render(){
+      const q=search.value.trim().toLowerCase();
+      const rows=borrowers.filter(b=>
+        (!q||[b.firstName,b.lastName,b.middleName,b.collegeOrUnit,b.user&&b.user.emailAddress].join(' ').toLowerCase().includes(q))&&
+        (!typeFilter.value||b.borrowerCategory===typeFilter.value)&&
+        (!statusFilter.value||accountOf(b)===statusFilter.value));
+      document.getElementById('shown').textContent=rows.length;
+      document.getElementById('total').textContent=borrowers.length;
+      document.getElementById('rows').innerHTML=rows.length?rows.map(b=>{
+        const st=accountOf(b);
+        const cls=st==='Active'?'ok':st==='Restricted'?'flag':'other';
+        const label=st==='Restricted'?'Flagged':st;
+        return `<tr><td class="name">${esc([b.firstName,b.lastName].filter(Boolean).join(' '))}</td><td>${esc(b.borrowerCategory||'—')}</td><td>${esc(b.collegeOrUnit||'—')}</td><td>${esc(b.user&&b.user.emailAddress||'—')}</td><td><span class="pill ${cls}">${esc(label)}</span></td></tr>`;
+      }).join(''):'<tr><td colspan="5" class="empty">No borrowers match.</td></tr>';
+    }
+    [search,typeFilter,statusFilter].forEach(el=>el.addEventListener('input',render));
+    apiFetch('/api/borrowers').then(list=>{
+      borrowers=list||[];
+      const types=[...new Set(borrowers.map(b=>b.borrowerCategory).filter(Boolean))].sort();
+      typeFilter.innerHTML='<option value="">All Borrower Types</option>'+types.map(t=>`<option>${esc(t)}</option>`).join('');
+      render();
+    }).catch(()=>{document.getElementById('rows').innerHTML='<tr><td colspan="5" class="empty">Could not load borrowers. Refresh to try again.</td></tr>'});
+  </script>
+</body>
+</html>
