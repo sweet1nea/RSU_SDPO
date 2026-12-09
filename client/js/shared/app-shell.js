@@ -31,6 +31,13 @@
   // Path prefix: every admin-flow page lives one level under client/pages/<area>/,
   // so assets/css/js are always reached via ../../
   var base = '../../';
+  // Flat 2.0 + glass theme, appended last so it layers over each page's own styles.
+  (function () {
+    var t = document.createElement('link');
+    t.rel = 'stylesheet';
+    t.href = base + 'css/shared/theme-glass.css';
+    document.head.appendChild(t);
+  })();
 
   var ADMIN_NAV = [
     { section: 'Main System', items: [

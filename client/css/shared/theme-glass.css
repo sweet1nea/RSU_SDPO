@@ -1,0 +1,116 @@
+/* RSU SDPO visual theme: Flat Design 2.0 + Glassmorphism.
+   Loaded last on every admin and user page (injected by js/shared/app-shell.js),
+   so it only restyles surfaces: it never changes data, images, layout flow or
+   the color palette (same greens, ambers, status colors and wallpaper).
+   To switch it off, remove the injection line in app-shell.js. */
+
+:root{
+  --glass-bg:rgba(255,255,255,.7);
+  --glass-bg-strong:rgba(255,255,255,.8);
+  --glass-edge:rgba(255,255,255,.7);
+  --glass-line:rgba(148,163,184,.28);
+  --glass-shadow:0 6px 20px rgba(15,23,42,.07),0 1px 2px rgba(15,23,42,.05);
+  --glass-blur:blur(14px) saturate(1.35);
+  --field-bg:rgba(255,255,255,.78);
+  --ring:0 0 0 3px rgba(0,153,102,.28);
+  --hero-overlay:rgba(255,255,255,.66);
+  --r-card:16px;--r-ctl:10px;
+}
+:root[data-theme="dark"]{
+  --glass-bg:rgba(16,26,44,.58);
+  --glass-bg-strong:rgba(16,26,44,.78);
+  --glass-edge:rgba(255,255,255,.09);
+  --glass-line:rgba(148,166,194,.22);
+  --glass-shadow:0 8px 24px rgba(0,0,0,.28);
+  --field-bg:rgba(25,35,58,.7);
+  --ring:0 0 0 3px rgba(0,201,138,.35);
+  --hero-overlay:rgba(16,26,44,.66);
+}
+
+/* ---- Wallpaper moves up to .app so the sidebar can be glass too (same image, same tint) ---- */
+.app{
+  background-color:var(--canvas);
+  background-image:linear-gradient(var(--hero-overlay),var(--hero-overlay)),url("../../assets/images/auth-hero-background.png");
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+}
+main{background:transparent}
+
+/* ---- Shell: sidebar + topbar ---- */
+.sidebar,.topbar{
+  background:var(--glass-bg-strong);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  border-color:var(--glass-line);
+}
+.sidebar{box-shadow:1px 0 0 var(--glass-edge) inset,4px 0 18px rgba(15,23,42,.04)}
+.topbar{box-shadow:0 4px 16px rgba(15,23,42,.05)}
+.sidebar .nav a{border-left:0;margin:2px 10px;padding:0 12px;border-radius:var(--r-ctl);transition:background .15s ease,color .15s ease}
+.sidebar .nav a:hover{background:rgba(0,153,102,.08)}
+.sidebar .nav a.active{background:var(--green);color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(0,153,102,.28)}
+.sidebar .nav a.active img{filter:brightness(0) invert(1)}
+.topbar h1{letter-spacing:-.2px}
+.bell{border-radius:var(--r-ctl);background:var(--field-bg);border-color:var(--glass-line)}
+
+/* ---- Glass surfaces (big containers only) ---- */
+.table-card,.records-card,.filters,.card,.stat-card,.wizard-card,.settings-card,.my-activity,
+.cal-card,.detail-card,.success-card,.generator,.history,.ov-box,.unit-list,
+.request-card,.borrowing-card,.trans-card,.panel,.rate-card,.toolbar,.sticky-filter,
+.modal-box,.drawer,.notif-panel,.signout-dialog,.shell-modal,.mobile-menu{
+  background:var(--glass-bg);
+  border:1px solid var(--glass-edge);
+  outline:1px solid var(--glass-line);outline-offset:-1px;
+  border-radius:var(--r-card);
+  box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+}
+.modal-box,.drawer,.notif-panel,.signout-dialog,.shell-modal{background:var(--glass-bg-strong)}
+.drawer{border-radius:var(--r-card) 0 0 var(--r-card)}
+.log-row,.equip-row,.section{background:var(--glass-bg);border-color:var(--glass-line);border-radius:12px;box-shadow:none}
+
+/* Empty states stay quiet so they do not stack glass on glass */
+.empty-state,.empty{background:rgba(255,255,255,.3);border:1px dashed var(--glass-line);border-radius:var(--r-card);box-shadow:none}
+
+/* Equipment cards: flat translucent (many on screen, so no blur); photos untouched */
+.equipment-card{
+  background:var(--glass-bg-strong);border:1px solid var(--glass-edge);
+  outline:1px solid var(--glass-line);outline-offset:-1px;
+  border-radius:var(--r-card);box-shadow:var(--glass-shadow);
+  transition:transform .15s ease,box-shadow .15s ease;
+}
+.equipment-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(15,23,42,.12)}
+
+/* Summary cards keep their status tint, flatter and consistent */
+.count,.summary-card{border-radius:12px;box-shadow:0 2px 8px rgba(15,23,42,.05)}
+
+/* ---- Tables: calm header, quiet rows, clear hover ---- */
+table thead th{background:var(--glass-bg-strong);color:var(--muted);border-bottom:1px solid var(--glass-line)}
+table tbody tr{transition:background .12s ease}
+table tbody tr:hover{background:rgba(0,153,102,.05)}
+table tbody td{border-color:var(--glass-line)}
+
+/* ---- Form fields: flat, soft border, clear focus ---- */
+input[type=text],input[type=search],input[type=email],input[type=password],input[type=number],
+input[type=date],input[type=time],input[type=tel],input:not([type]),select,textarea{
+  background:var(--field-bg);border:1px solid var(--glass-line);border-radius:var(--r-ctl);
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--green);box-shadow:var(--ring)}
+
+/* ---- Buttons: flat, solid, quick feedback; keyboard focus always visible ---- */
+button{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,filter .15s ease}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+button:active:not(:disabled){filter:brightness(.92)}
+.link-btn,.filter-button,.btn,.btn-back,.btn-secondary{border-radius:var(--r-ctl)}
+
+/* ---- Modal backdrop gets a soft blur so the dialog reads as a layer ---- */
+.overlay,.modal-overlay,.rsu-confirm-overlay{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+
+/* ---- Fallbacks and accessibility ---- */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--glass-bg:rgba(255,255,255,.9);--glass-bg-strong:rgba(255,255,255,.96)}
+  :root[data-theme="dark"]{--glass-bg:rgba(16,26,44,.92);--glass-bg-strong:rgba(16,26,44,.97)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important}}
+@media (prefers-reduced-transparency:reduce){
+  :root{--glass-bg:#fff;--glass-bg-strong:#fff;--field-bg:#fff}
+  :root[data-theme="dark"]{--glass-bg:#101a2c;--glass-bg-strong:#101a2c;--field-bg:#19233a}
+}
