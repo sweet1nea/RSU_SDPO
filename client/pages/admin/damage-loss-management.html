@@ -114,8 +114,9 @@
       const flagged=ids.filter(id=>stateOf(id).flagged).length;
       const blocked=new Set(records.filter(r=>r.overdueBlock).map(r=>r.borrowerId)).size;
       const cards=[['Borrowers to settle',toSettle,'amber'],['Flagged',flagged,'red'],['Overdue-blocked',blocked,'red'],
-        ['Damaged',records.filter(r=>r.incidentType==='Damaged').length,'purple'],['Lost',records.filter(r=>r.incidentType==='Lost').length,'gray']];
-      document.getElementById('summary').innerHTML=cards.map(c=>`<div class="summary-card tone-${c[2]}"><span>${esc(c[0])}</span><b>${c[1]}</b></div>`).join('');
+        ['Damaged (open)',records.filter(r=>r.kind!=='overdue'&&r.incidentType==='Damaged'&&r.resolutionStatus!=='Resolved').length,'purple',records.filter(r=>r.kind!=='overdue'&&r.incidentType==='Damaged').length+' all time'],
+        ['Lost (open)',records.filter(r=>r.kind!=='overdue'&&r.incidentType==='Lost'&&r.resolutionStatus!=='Resolved').length,'gray',records.filter(r=>r.kind!=='overdue'&&r.incidentType==='Lost').length+' all time']];
+      document.getElementById('summary').innerHTML=cards.map(c=>`<div class="summary-card tone-${c[2]}"><span>${esc(c[0])}</span><b>${c[1]}</b>${c[3]?`<small style="display:block;font-size:10px;font-weight:500;opacity:.75;margin-top:1px">${esc(c[3])}</small>`:''}</div>`).join('');
     }
 
     // A row is "open" while it is a reason the account is restricted: an overdue row or
