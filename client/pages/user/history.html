@@ -65,7 +65,20 @@
     .step.current .dot{box-shadow:0 0 0 4px #d1fae5}
     .step.todo{color:#94a3b8}.step.todo .dot{background:#e2e8f0;color:#64748b}
 
-    @media(max-width:650px){.controls{flex-direction:column;align-items:stretch}.controls .search-field{max-width:none}}
+    /* Grid children may shrink below their content; the timeline scrolls/stacks inside its own card. */
+    .detail{grid-template-columns:minmax(0,1fr)}
+    .detail-card{min-width:0}
+    @media(max-width:650px){
+      .controls{flex-direction:column;align-items:stretch}.controls .search-field{max-width:none}
+      /* Timeline reads top-to-bottom on a phone instead of six steps across */
+      .timeline{flex-direction:column;align-items:stretch;overflow:visible;padding:18px 20px}
+      .step{min-width:0;display:grid;grid-template-columns:26px 1fr;column-gap:12px;text-align:left;align-items:start}
+      .step .dot{grid-row:1/span 3;margin:0}
+      .step b,.step small{grid-column:2}
+      .step small{margin-top:1px}
+      .join{width:2px;min-width:2px;height:16px;margin:2px 0 2px 12px}
+      .detail-row{flex-wrap:wrap}.detail-row strong{text-align:right}
+    }
   </style>
 </head>
 <body>

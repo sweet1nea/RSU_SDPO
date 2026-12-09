@@ -280,3 +280,17 @@ button.is-busy::before{content:"";display:inline-block;width:12px;height:12px;ma
 :root[data-theme="dark"] .summary-card.tone-red{background:rgba(239,68,68,.16);color:#fca5a5}
 :root[data-theme="dark"] .summary-card.tone-purple{background:rgba(139,92,246,.18);color:#c4b5fd}
 :root[data-theme="dark"] .summary-card.tone-gray{background:rgba(148,163,184,.14);color:#cbd5e1}
+
+/* ---- Phones: dialog buttons wrap instead of running off the edge ---- */
+.modal__footer{flex-wrap:wrap}
+.modal__footer .btn{flex:1 1 120px;min-width:0;flex-shrink:1}
+.modal__footer .btn,.modal__footer button{white-space:normal;text-align:center}
+@media (max-width:520px){
+  .modal__footer{padding:16px 18px 20px}
+  .modal__footer .btn{flex:1 1 100%}
+  .modal__footer--split,.modal__footer-group{flex-direction:column;align-items:stretch}
+}
+/* Nothing should push the page wider than the screen */
+html,body{max-width:100%}
+body{overflow-x:clip}
+@media (max-width:900px){.app{min-height:100vh;min-height:100dvh}}
