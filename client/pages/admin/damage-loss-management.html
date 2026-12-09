@@ -16,7 +16,8 @@
     @media(max-width:900px){.page-head{flex-wrap:wrap}.stats{flex-wrap:wrap}}
     @media(max-width:650px){.content{padding:12px}.page-head{padding-top:16px}.stat{height:52px;min-width:104px;padding:0 12px}.stats{gap:8px}.records-card{border-radius:12px}}
     .page-head{display:block;padding:18px 0 14px}
-    .records-table{min-width:0}.records-table th{padding:0 12px}.records-table td{padding:8px 12px}.borrower{min-width:0}.records-table td:last-child{min-width:130px}
+    @media(max-width:760px){.content.pin-top>.pin-list.records-card{overflow-x:auto}.records-table{min-width:900px}}
+    .content,.main,main{min-width:0;max-width:100%}.records-card{max-width:100%}.records-table{min-width:0}.records-table th{padding:0 12px}.records-table td{padding:8px 12px}.borrower{min-width:0}.records-table td:last-child{min-width:130px}
     @media(min-width:1000px){#summary{grid-template-columns:repeat(5,minmax(0,1fr));max-width:820px}}
     .label.overdue{background:var(--red-pale);border-color:#ffe2e2;color:var(--red)}
     .status.overdue{background:var(--red-pale);border-color:#ffe2e2;color:var(--red)}
