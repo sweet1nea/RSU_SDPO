@@ -243,3 +243,11 @@ button.is-busy::before{content:"";display:inline-block;width:12px;height:12px;ma
 :root[data-theme="dark"] .close-flow{background:#243049;color:#e2e8f3}
 :root[data-theme="dark"] .borrow-flow .wizard-connector{background:#33425f}
 :root[data-theme="dark"] .borrow-flow .wizard-connector.is-done{background:#00c98a}
+
+/* Category dropdown: lifted above the cards below the toolbar, with a solid background */
+.toolbar,.sticky-filter,.filters{position:relative;z-index:30}
+.category-select__panel{background:var(--panel-solid);z-index:40;max-height:320px;overflow-y:auto;
+  animation:rsu-pop .16s ease both;transform-origin:top left}
+.category-select__option{color:var(--soft-ink)}
+.category-select__option:hover{background:rgba(0,153,102,.1)}
+.category-select__option--active{color:var(--green)}
