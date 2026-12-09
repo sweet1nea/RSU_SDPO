@@ -1,0 +1,55 @@
+/* Flat 2.0 + glass theme for the welcome and sign-in pages (same wallpaper and
+   colors). Layered after each page's own styles; no markup or behavior changes. */
+
+@keyframes rsu-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes rsu-fade{from{opacity:0}to{opacity:1}}
+@keyframes rsu-shake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* ---- Welcome page ---- */
+.hero-content{
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:28px;
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:0 18px 50px rgba(0,0,0,.22);
+  animation:rsu-rise .6s cubic-bezier(.2,.7,.2,1) both;
+}
+.hero-button{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease;box-shadow:0 8px 20px rgba(0,0,0,.16)}
+.hero-button:hover{transform:translateY(-2px)}
+.hero-button:active{transform:translateY(0) scale(.98)}
+.hero-button-secondary{background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.7)}
+
+/* ---- Sign-in cards ---- */
+.card{
+  background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.7);border-radius:20px;
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:0 18px 50px rgba(0,0,0,.24);
+  animation:rsu-rise .45s cubic-bezier(.2,.7,.2,1) both;
+}
+.screen.active .form-card>label,.screen.active .verify-card>*{animation:rsu-fade .4s ease both}
+.form-card>label:nth-child(2){animation-delay:.05s}.form-card>label:nth-child(3){animation-delay:.1s}.form-card>label:nth-child(4){animation-delay:.15s}
+
+.field-group,.code-digit{
+  background:rgba(255,255,255,.75);border:1px solid rgba(148,163,184,.4);border-radius:12px;
+  transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease;
+}
+.field-group:focus-within,.code-digit:focus{border-color:#009966;box-shadow:0 0 0 3px rgba(0,153,102,.25);background:#fff;outline:0}
+.field-group.invalid,.code-digit.invalid{animation:rsu-shake .3s ease}
+
+.primary-button{
+  border-radius:12px;box-shadow:0 4px 12px rgba(217,119,6,.28);
+  transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease;
+}
+.primary-button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 18px rgba(217,119,6,.34)}
+.primary-button:active:not(:disabled){transform:none;box-shadow:0 2px 6px rgba(217,119,6,.3)}
+.text-link{transition:color .15s ease}
+.text-link:hover{color:#b45309}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #006045;outline-offset:2px}
+.back-link{transition:color .15s ease,transform .15s ease}.back-link:hover{transform:translateX(-2px)}
+.form-note{animation:rsu-fade .3s ease both}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-transparency:reduce){.card{background:#fff}.hero-content{background:rgba(2,24,15,.6)}}
+
+/* "Or continue with" divider: draw the rules on both sides instead of masking one line with a white label */
+.divider{gap:8px}
+.divider::before,.divider::after{content:"";position:static;flex:1;border-top:1px solid rgba(148,163,184,.45)}
+.divider span{background:transparent;padding:0}

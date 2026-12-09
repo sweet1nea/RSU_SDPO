@@ -114,3 +114,13 @@ button:active:not(:disabled){filter:brightness(.92)}
   :root{--glass-bg:#fff;--glass-bg-strong:#fff;--field-bg:#fff}
   :root[data-theme="dark"]{--glass-bg:#101a2c;--glass-bg-strong:#101a2c;--field-bg:#19233a}
 }
+
+/* ---- Gentle motion (all disabled by the reduced-motion rule above) ---- */
+@keyframes rsu-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rsu-pop{from{opacity:0;transform:scale(.97) translateY(6px)}to{opacity:1;transform:none}}
+.content>*{animation:rsu-rise .35s cubic-bezier(.2,.7,.2,1) both}
+.content>*:nth-child(2){animation-delay:.04s}.content>*:nth-child(3){animation-delay:.08s}.content>*:nth-child(4){animation-delay:.12s}.content>*:nth-child(n+5){animation-delay:.16s}
+.modal-overlay.show .modal-box,.rsu-confirm-show .rsu-confirm-box{animation:rsu-pop .2s ease both}
+.sidebar .nav a:active{transform:scale(.98)}
+.summary-card,.count,.card{transition:transform .15s ease,box-shadow .15s ease}
+.summary-card:hover,.count:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(15,23,42,.1)}
