@@ -243,3 +243,7 @@ button.is-busy::before{content:"";display:inline-block;width:12px;height:12px;ma
 :root[data-theme="dark"] .close-flow{background:#243049;color:#e2e8f3}
 :root[data-theme="dark"] .borrow-flow .wizard-connector{background:#33425f}
 :root[data-theme="dark"] .borrow-flow .wizard-connector.is-done{background:#00c98a}
+
+/* Filter bars grow with their content (dashboard's session bar had a fixed 38px height) */
+.filters{height:auto;min-height:38px;align-items:center}
+.filters .session,.filters .semester{flex-shrink:0;white-space:nowrap}
