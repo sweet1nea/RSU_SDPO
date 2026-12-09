@@ -18,6 +18,7 @@ const { logStatusChange } = require('../helpers/transactionLog');
 const { lastCorrectionLog } = require('../helpers/correction');
 const { formatDate, formatTime, parsePhtDateTime, toPhtWallClock, DAY_MS } = require('../helpers/dateHelper');
 const { txnCode } = require('../helpers/txnCode');
+const { buildTimeline } = require('../helpers/timeline');
 const { formatEquipmentCode } = require('../helpers/equipmentCode');
 const { missingDocuments } = require('../constants/borrowerCategories');
 const { STATUS, AWAITING_REVIEW } = require('../constants/transactionStatus');
@@ -35,7 +36,7 @@ const INCLUDE = [
       { model: Equipment, as: 'equipment', include: [{ model: Category, as: 'category' }] }
     ]
   },
-  { model: TransactionLog, as: 'logs' }
+  { model: TransactionLog, as: 'logs', include: [{ model: User, as: 'changedByUser' }] }
 ];
 
 function httpError(statusCode, message, code, details) {
@@ -298,6 +299,7 @@ function serialize(t) {
     approve: t.approver ? t.approver.username : '—',
     documentsVerified: !!t.documentsVerifiedDatetime,
     documentsVerifiedBy: t.documentsVerifier ? t.documentsVerifier.username : null,
+    timeline: buildTimeline(t),
     timestamps: {
       requested: t.requestDatetime || null,
       reviewed: t.reviewDatetime || null,

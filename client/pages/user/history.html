@@ -61,6 +61,9 @@
     .step{min-width:78px;text-align:center;color:var(--color-accent-green-dark);font-size:11px}
     .step .dot{margin:0 auto 7px;width:26px;height:26px;background:var(--color-accent-green-dark);color:#fff;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700}
     .join{width:40px;min-width:40px;height:2px;background:var(--color-accent-green-dark);margin-top:12px}
+    .step b{display:block;font-weight:700}.step small{display:block;color:var(--color-text-muted,#64748b);font-size:10px;margin-top:2px}
+    .step.current .dot{box-shadow:0 0 0 4px #d1fae5}
+    .step.todo{color:#94a3b8}.step.todo .dot{background:#e2e8f0;color:#64748b}
 
     @media(max-width:650px){.controls{flex-direction:column;align-items:stretch}.controls .search-field{max-width:none}}
   </style>
@@ -128,6 +131,7 @@
         date:t.date,
         items:groupItems(t.items),
         rawItems:t.items,
+        timeline:t.timeline,
         returned:t.returned,
         due:t.due,
         // Exact instants for the on-time check (display strings are PHT dates).
@@ -206,7 +210,7 @@
       $('detailItems').innerHTML=r.items.map(i=>{
         const p=i.split(' — ');
         return `<div class="detail-row"><label>${p[0]}</label><strong>${p[1]}</strong></div>`;
-      }).join('')+`<div class="detail-row"><label>Total</label><strong>${totalUnits(r.items)} units</strong></div>`;
+      }).join('')+`<div class="detail-row"><label>Total</label><strong>${totalUnits(r.items)} unit${totalUnits(r.items)===1?'':'s'}</strong></div>`;
 
       $('activityRows').innerHTML=`
         <div class="detail-row"><label>Purpose / Use</label><strong>${r.purpose&&r.purpose!=='—'?esc(r.purpose):'Not specified'}</strong></div>
@@ -227,8 +231,11 @@
         returnCard.classList.add('hidden');
       }
 
-      const stepsByStatus={completed:['Submitted','Approved','Released','Returned','Completed'],cancelled:['Submitted','Cancelled'],rejected:['Submitted','Rejected']};
-      $('timeline').innerHTML=(stepsByStatus[r.status]||['Submitted']).map((s,i,arr)=>`<div class="step"><div class="dot">✓</div>${s}</div>${i<arr.length-1?'<i class="join"></i>':''}`).join('');
+      // Same server-built timeline the admin drawer shows (server/helpers/timeline.js).
+      const tl=r.timeline||{steps:[{label:'Submitted'}],upcoming:[]};
+      const stepHtml=(label,at,by,state)=>`<div class="step ${state}"><div class="dot">${state==='todo'?'•':'✓'}</div><b>${esc(label)}</b>${at?`<small>${esc(formatPHDateTime(at))}</small>`:''}${by?`<small>by ${esc(by)}</small>`:''}</div>`;
+      const stepsHtml=tl.steps.map((s,i)=>stepHtml(s.label,s.at,s.by,i===tl.steps.length-1&&tl.upcoming.length?'current':'done')).concat(tl.upcoming.map(l=>stepHtml(l,null,null,'todo')));
+      $('timeline').innerHTML=stepsHtml.join('<i class="join"></i>');
       scrollTo(0,0);
     }
 

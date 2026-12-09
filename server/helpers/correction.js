@@ -11,7 +11,7 @@ const { notifyStaff } = require('./notify');
 // "waiting for the borrower to fix it" from "borrower fixed it, waiting for
 // SDPO to review again" — both are logged as Acknowledged -> Acknowledged
 // because a correction never changes the request's status.
-const REUPLOAD_REMARK = 'Documents re-uploaded by borrower';
+const { REUPLOAD_REMARK } = require('./correctionRemarks');
 
 // The "Return for Correction" log entry the request is currently waiting on,
 // or null. A correction logs oldStatus === newStatus === 'Acknowledged', same
