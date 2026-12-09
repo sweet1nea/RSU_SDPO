@@ -47,35 +47,26 @@ function httpError(statusCode, message, code, details) {
   return err;
 }
 
-// Availability-threshold borrowing caps, per the approved RSU SDPO spec:
-//   > 5 available  = Green  = up to 2 units may be borrowed per request
-//   4-5 available  = Yellow = only 1 unit may be borrowed per request
-//   1-3 available  = Red    = borrowing not allowed
-// plus a per-equipment minimum-stock floor at 15% of total quantity
-// (project-leader decision, 2026-09-12; lowered from 25% to 15% on
-// 2026-10-02). Enforced for self-service requests; staff-created walk-in
-// transactions are not limited by it (emergency borrowing at the SDPO
-// office) — create() only records in the audit log when staff lend beyond it.
+// Borrowing caps for self-service requests. Everything is relative to the
+// equipment's own total quantity (project-leader decision, Dec 2026, replacing
+// the fixed 5/3-unit bands): the minimum-stock floor is 15% of total quantity,
+// rounded up (set at 15% on 2026-10-02), a request may never take the
+// available units to or below that floor, and no request exceeds 2 units.
+// Staff-created walk-in transactions are not limited by it (emergency
+// borrowing at the SDPO office) — create() only records in the audit log when
+// staff lend beyond it.
 function lowStockFloor(totalQuantity) {
   return Math.ceil(totalQuantity * 0.15);
 }
 
 // Equipment with only ONE unit in total (panel request, Dec 2026) gets its
-// own rule instead of the shared thresholds: the 15% floor would otherwise
-// block its only unit the whole time it is on the shelf. A single unit is
-// borrowable whenever it is available (cap 1), and not borrowable when it is
-// out (cap 0). Equipment with two or more units keeps the rules below.
+// own rule: the 15% floor would otherwise block its only unit the whole time
+// it is on the shelf. A single unit is borrowable whenever it is available
+// (cap 1), and not borrowable when it is out (cap 0).
 function maxBorrowableUnits(availableQuantity, totalQuantity) {
   if (Number(totalQuantity) === 1) return availableQuantity >= 1 ? 1 : 0;
-  let cap;
-  if (availableQuantity > 5) cap = 2;
-  else if (availableQuantity >= 4) cap = 1;
-  else cap = 0;
-
-  if (Number.isFinite(totalQuantity) && totalQuantity > 0 && availableQuantity <= lowStockFloor(totalQuantity)) {
-    cap = 0;
-  }
-  return cap;
+  const floor = Number.isFinite(totalQuantity) && totalQuantity > 0 ? lowStockFloor(totalQuantity) : 0;
+  return Math.max(0, Math.min(2, availableQuantity - floor));
 }
 
 // Late Return Policy: a borrower with equipment overdue more than this many
@@ -568,7 +559,7 @@ exports.createSelfRequest = async (req, res) => {
               ? `Warning: "${equipment.equipmentName}" can't be borrowed at this moment — only ${equipment.availableQuantity} of ${equipment.totalQuantity} left, at or below the SDPO's 15% minimum-stock threshold.`
               : cap === 0
                 ? `"${equipment.equipmentName}" is low in stock (${equipment.availableQuantity} available) and can't be borrowed right now under the SDPO's minimum-stock guideline.`
-                : `Only ${cap} unit(s) of "${equipment.equipmentName}" may be borrowed per request while stock is at ${equipment.availableQuantity} available (SDPO minimum-stock guideline).`
+                : `Only ${cap} unit(s) of "${equipment.equipmentName}" may be borrowed per request so stock stays above the SDPO's 15% minimum-stock threshold (${equipment.availableQuantity} of ${equipment.totalQuantity} available now).`
           );
         }
 

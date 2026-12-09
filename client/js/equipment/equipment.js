@@ -335,22 +335,20 @@
   // Summary cards for the whole inventory (not the search/category filter).
   // Stock levels use the same shared thresholds as the card badges below.
   function renderSummary() {
-    var list = state.equipment, borrowed = 0, reserved = 0, low = 0, critical = 0, out = 0;
+    var list = state.equipment, borrowed = 0, reserved = 0, critical = 0, out = 0;
     list.forEach(function (e) {
       borrowed += e.borrowedQty || 0;
       reserved += e.reservedQty || 0;
       if ((e.availableQty || 0) <= 0) out += 1;
       else {
         var level = window.EquipmentUI.stockLevel(e.availableQty, e.totalQty);
-        if (level === "limited") low += 1;
-        else if (level === "low") critical += 1;
+        if (level === "low") critical += 1;
       }
     });
     var cards = [
       ["Equipment Types", list.length, "tone-gray"],
       ["Borrowed", borrowed, "tone-blue"],
       ["Reserved", reserved, "tone-purple"],
-      ["Low Stock", low, "tone-amber"],
       ["Critical Stock", critical, "tone-red"],
       ["Out of Stock", out, "tone-red"]
     ];

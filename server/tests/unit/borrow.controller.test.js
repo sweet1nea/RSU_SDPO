@@ -2,7 +2,7 @@
 
 // Verifies server/controllers/borrow.controller.js — the request → document
 // verification → Director approval → release workflow:
-//   - Green/Yellow/Red availability caps + 15% minimum-stock floor
+//   - 15%-of-total minimum-stock floor + 2-per-request cap
 //   - units Reserved at submission, released back on Rejected/Cancelled
 //   - flagged-borrower / pending-replacement / late-return restrictions,
 //     enforced server-side before anything is created
@@ -78,29 +78,29 @@ beforeEach(() => {
 
 const selfReq = (items, extra = {}) => ({ user: { id: 9 }, body: { items, expectedReturnDatetime: FUTURE, ...extra } });
 
-describe('createSelfRequest — Green/Yellow/Red availability-threshold caps', () => {
-  test('Red tier (1-3 available) blocks borrowing entirely, even for quantity 1', async () => {
-    Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Volleyball', availableQuantity: 2 });
+describe('createSelfRequest — per-request caps relative to total quantity (15% floor)', () => {
+  test('at the 15% floor (2 of 10, floor 2) borrowing is blocked, even for quantity 1', async () => {
+    Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Volleyball', availableQuantity: 2, totalQuantity: 10 });
     Item.count.mockResolvedValueOnce(2); // Available units, counted from the units themselves
     await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 1 }]), mockRes())).rejects.toMatchObject({ statusCode: 409 });
     expect(Item.update).not.toHaveBeenCalled();
   });
 
-  test('Yellow tier (4-5 available) caps at 1 unit — requesting 2 is rejected', async () => {
-    Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Basketball', availableQuantity: 5 });
-    Item.count.mockResolvedValueOnce(5); // Available units, counted from the units themselves
+  test('one unit above the floor (3 of 10, floor 2) caps at 1 unit — requesting 2 is rejected', async () => {
+    Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Basketball', availableQuantity: 3, totalQuantity: 10 });
+    Item.count.mockResolvedValueOnce(3); // Available units, counted from the units themselves
     await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 2 }]), mockRes())).rejects.toMatchObject({ statusCode: 409 });
   });
 
   test('splitting a quantity across two rows of the same equipment cannot bypass the cap', async () => {
-    Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Basketball', availableQuantity: 5 });
-    Item.count.mockResolvedValueOnce(5); // Available units, counted from the units themselves
+    Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Basketball', availableQuantity: 3, totalQuantity: 10 });
+    Item.count.mockResolvedValueOnce(3); // Available units, counted from the units themselves
     await expect(
       ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 1 }, { equipmentId: 1, quantity: 1 }]), mockRes())
     ).rejects.toMatchObject({ statusCode: 409 });
   });
 
-  test('Yellow tier (4-5 available) allows exactly 1 unit without reserving it yet', async () => {
+  test('a cap of 1 allows exactly 1 unit without reserving it yet', async () => {
     const equipment = { id: 1, equipmentName: 'Basketball', availableQuantity: 5, decrement: jest.fn().mockResolvedValue() };
     Equipment.findByPk.mockResolvedValueOnce(equipment);
     Item.count.mockResolvedValueOnce(5); // Available units, counted from the units themselves
@@ -116,13 +116,13 @@ describe('createSelfRequest — Green/Yellow/Red availability-threshold caps', (
     expect(TransactionDetail.bulkCreate).toHaveBeenCalledWith([{ transactionId: 55, equipmentId: 1, itemId: null }], expect.anything());
   });
 
-  test('Green tier (>5 available) caps at 2 units — requesting 3 is rejected', async () => {
+  test('well above the floor, caps at 2 units — requesting 3 is rejected', async () => {
     Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Cones', availableQuantity: 20 });
     Item.count.mockResolvedValueOnce(20); // Available units, counted from the units themselves
     await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 3 }]), mockRes())).rejects.toMatchObject({ statusCode: 409 });
   });
 
-  test('Green tier (>5 available) allows exactly 2 units without reserving them yet', async () => {
+  test('well above the floor, allows exactly 2 units without reserving them yet', async () => {
     const equipment = { id: 1, equipmentName: 'Cones', availableQuantity: 20, decrement: jest.fn().mockResolvedValue() };
     Equipment.findByPk.mockResolvedValueOnce(equipment);
     Item.count.mockResolvedValueOnce(20); // Available units, counted from the units themselves
@@ -235,12 +235,12 @@ describe('createSelfRequest — 15%-of-total minimum-stock floor', () => {
     await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 1 }]), mockRes())).rejects.toMatchObject({ statusCode: 409 });
   });
 
-  test('a fixed-band Red rejection keeps its own message when totalQuantity is unknown', async () => {
-    Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Volleyball', availableQuantity: 2 });
-    Item.count.mockResolvedValueOnce(2); // Available units, counted from the units themselves
-    await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 1 }]), mockRes())).rejects.toMatchObject({
+  test('a request may not take stock to or below the floor: 4 of 10 (floor 2) caps at 2', async () => {
+    Equipment.findByPk.mockResolvedValueOnce({ id: 1, equipmentName: 'Volleyball', availableQuantity: 4, totalQuantity: 10 });
+    Item.count.mockResolvedValueOnce(4); // Available units, counted from the units themselves
+    await expect(ctrl.createSelfRequest(selfReq([{ equipmentId: 1, quantity: 3 }]), mockRes())).rejects.toMatchObject({
       statusCode: 409,
-      message: expect.stringMatching(/minimum-stock guideline/)
+      message: expect.stringMatching(/Only 2 unit\(s\).*15% minimum-stock threshold/)
     });
   });
 });
@@ -807,8 +807,15 @@ describe('maxBorrowableUnits - single-unit equipment (STK-1)', () => {
   test('a lone unit is not borrowable once out', () => {
     expect(maxBorrowableUnits(0, 1)).toBe(0);
   });
-  test('multi-unit equipment keeps the shared thresholds', () => {
+  test('multi-unit equipment is capped by its own 15% floor and by 2 per request', () => {
     expect(maxBorrowableUnits(10, 20)).toBe(2);
-    expect(maxBorrowableUnits(3, 20)).toBe(0);
+    expect(maxBorrowableUnits(3, 20)).toBe(0); // floor 3: at the floor, blocked
+    expect(maxBorrowableUnits(4, 20)).toBe(1); // 4 - 3
+    expect(maxBorrowableUnits(2, 2)).toBe(1); // 2 of 2, floor 1
+    expect(maxBorrowableUnits(1, 2)).toBe(0);
+    expect(maxBorrowableUnits(3, 3)).toBe(2); // 3 of 3, floor 1
+    expect(maxBorrowableUnits(6, 40)).toBe(0); // floor 6
+    expect(maxBorrowableUnits(8, 40)).toBe(2);
   });
+
 });

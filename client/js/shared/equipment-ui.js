@@ -71,32 +71,35 @@
     return "this.onerror=null;this.src='" + iconTile(category).replace(/'/g, '%27') + "'";
   }
 
-  // Approved RSU SDPO Availability Indicator — fixed thresholds, identical
-  // on every page and to the server's maxBorrowableUnits():
-  //   > 5 available = In Stock (Green), 4-5 = Low Stock (Yellow),
-  //   1-3 = Critical Stock (Red), 0 = Out of Stock.
-  // Equipment with only ONE unit in total (panel request, Dec 2026) is not
-  // "Critical" while that unit is on the shelf — it is simply In Stock; the
-  // shared thresholds below only make sense for equipment with several units.
-  // `total` is optional so callers that do not know it keep the old behavior.
+  // Availability indicator, relative to each equipment's own total quantity
+  // and identical to the server's maxBorrowableUnits() (15% minimum-stock
+  // floor, rounded up, project-leader decision Dec 2026):
+  //   0 available                 = Out of Stock
+  //   1 up to the 15% floor       = Critical Stock (Red) — cannot be borrowed
+  //   above the floor             = In Stock (Green)
+  // Equipment with only ONE unit in total is simply In Stock while that unit
+  // is on the shelf. `total` is optional; without it any available unit counts
+  // as In Stock.
+  function minStockFloor(total) {
+    return Number(total) > 0 ? Math.ceil(Number(total) * 0.15) : 0;
+  }
+
   function stockLevel(available, total) {
-    if (Number(total) === 1 && available >= 1) return 'available';
-    if (available <= 3) return 'low';
-    if (available <= 5) return 'limited';
-    return 'available';
+    if (available <= 0) return 'low';
+    if (Number(total) === 1) return 'available';
+    return available <= minStockFloor(total) ? 'low' : 'available';
   }
 
   function stockLabel(available, total) {
     if (available <= 0) return 'Out of Stock';
-    return { available: 'In Stock', limited: 'Low Stock', low: 'Critical Stock' }[stockLevel(available, total)];
+    return { available: 'In Stock', low: 'Critical Stock' }[stockLevel(available, total)];
   }
 
-  // Server rule mirror: per-request cap incl. the 15% minimum-stock floor.
+  // Server rule mirror: per-request cap — at most 2, never taking stock to or
+  // below the 15% minimum-stock floor.
   function maxBorrowableUnits(available, total) {
     if (Number(total) === 1) return available >= 1 ? 1 : 0; // single-unit equipment: borrowable while available
-    var cap = available > 5 ? 2 : available >= 4 ? 1 : 0;
-    if (total > 0 && available <= Math.ceil(total * 0.15)) cap = 0;
-    return cap;
+    return Math.max(0, Math.min(2, available - minStockFloor(total)));
   }
 
   global.EquipmentUI = {
