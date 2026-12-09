@@ -178,7 +178,7 @@ button.is-busy::before{content:"";display:inline-block;width:12px;height:12px;ma
 :root[data-theme="dark"] .equipment-card__media{background:#e9edf3}
 
 /* ---- Notification bell: always above page content, opaque panel, gentle motion ---- */
-.topbar{position:relative;z-index:300}
+.topbar{position:relative;z-index:50}
 .notif-panel,.mobile-menu{
   background:var(--panel-solid);z-index:310;
   transform-origin:top right;transform:translateY(-8px) scale(.97);
@@ -254,3 +254,7 @@ button.is-busy::before{content:"";display:inline-block;width:12px;height:12px;ma
 .category-select__option{color:var(--soft-ink)}
 .category-select__option:hover{background:rgba(0,153,102,.1)}
 .category-select__option--active{color:var(--green)}
+/* Dialogs and drawers: solid enough to read over a busy page, and above the top bar */
+.modal-box,.drawer,.shell-modal,.signout-dialog{background:var(--panel-solid)}
+.overlay,.modal-overlay,.shell-modal-overlay,.signout-overlay,.rsu-confirm-overlay{z-index:400}
+.rsu-confirm-overlay{z-index:3000}
