@@ -38,9 +38,20 @@
       .hero-content{padding:24px 12px}
     }
   </style>
+  <script>
+    // Splash shows once per browser session, never with reduced motion.
+    try{
+      var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if(!reduce&&!sessionStorage.getItem('rsuSplashSeen'))document.documentElement.classList.add('splash-on');
+    }catch(e){}
+  </script>
   <link rel="stylesheet" href="../../css/shared/theme-auth.css">
 </head>
 <body>
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-logo"><img src="../../assets/images/rsu-sdpo-logo.png" alt=""></div>
+    <div class="splash-name">RSU-<span>SDPO</span></div>
+  </div>
   <main class="page-hero" id="heroScreen">
     <div class="hero-background"></div>
     <div class="hero-overlay"></div>
@@ -62,6 +73,20 @@
   </main>
 
   <script>
+    (function () {
+      var el = document.getElementById('splash');
+      if (!el) return;
+      if (!document.documentElement.classList.contains('splash-on')) { el.remove(); return; }
+      var done = false;
+      function finish() {
+        if (done) return; done = true;
+        try { sessionStorage.setItem('rsuSplashSeen', '1'); } catch (e) {}
+        el.classList.add('hide');
+        setTimeout(function () { el.remove(); document.documentElement.classList.remove('splash-on'); }, 450);
+      }
+      setTimeout(finish, 1400);
+      el.addEventListener('click', finish);
+    })();
     document.getElementById('openUserLoginButton').addEventListener('click', function () {
       window.location.href = 'user-login.html';
     });
