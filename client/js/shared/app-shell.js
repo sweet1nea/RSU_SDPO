@@ -284,8 +284,8 @@
   function sidebarHtml() {
     return (
       '<aside class="sidebar">' +
-        '<div class="brand"><img class="brand-logo" src="' + base + 'assets/images/rsu-sdpo-logo.png" alt="RSU SDPO logo">' +
-          '<div><strong>RSU <span>SDPO</span></strong><small>Sports Monitoring</small></div>' +
+        '<div class="brand"><img class="brand-logo" src="' + base + 'assets/images/rsu-sdpo-logo.png" alt="RSU-SDPO logo">' +
+          '<div><strong>RSU-<span>SDPO</span></strong><small>Sports Monitoring</small></div>' +
         '</div>' +
         '<nav class="nav">' + navHtml() + '</nav>' +
         userAreaHtml() +
@@ -557,7 +557,7 @@
     overlay.innerHTML =
       '<div class="signout-dialog" role="alertdialog" aria-modal="true" aria-labelledby="signoutTitle" aria-describedby="signoutText">' +
         '<h2 class="signout-title" id="signoutTitle">Sign out?</h2>' +
-        '<p class="signout-text" id="signoutText">You will need to sign in again to continue using RSU SDPO.</p>' +
+        '<p class="signout-text" id="signoutText">You will need to sign in again to continue using RSU-SDPO.</p>' +
         '<div class="signout-actions">' +
           '<button type="button" class="signout-btn signout-btn--cancel" id="signoutCancel">Cancel</button>' +
           '<button type="button" class="signout-btn signout-btn--confirm" id="signoutConfirm">Sign Out</button>' +
