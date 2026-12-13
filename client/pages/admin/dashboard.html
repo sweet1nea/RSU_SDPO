@@ -22,7 +22,7 @@
 </head>
 <body>
   <div id="app-root" data-page="dashboard" data-title="Dashboard Overview" data-subtitle="Transaction Management System and Equipment Inventory with QR Code Integration">
-    <section class="welcome"><div class="live"><i></i>LIVE DASHBOARD</div><h2 id="welcomeGreeting">Welcome back, Admin.</h2><p id="welcomeText">The RSU SDPO is active. Currently managing equipment items and borrowing transactions.</p></section>
+    <section class="welcome"><div class="live"><i></i>LIVE DASHBOARD</div><h2 id="welcomeGreeting">Welcome back, Admin.</h2><p id="welcomeText">The RSU-SDPO is active. Currently managing equipment items and borrowing transactions.</p></section>
     <section class="stats" aria-label="Totals">
       <article class="card"><div class="card-head"><span class="label">TOTAL EQUIPMENT</span><span class="metric-icon mint">▣</span></div><div class="value-row"><span class="value" id="statTotal">—</span><span class="badge" id="statTotalBadge"></span></div><div class="card-foot" id="statTotalFoot">Units across all types</div></article>
       <article class="card"><div class="card-head"><span class="label">AVAILABLE</span><span class="metric-icon blue">✓</span></div><div class="value-row"><span class="value" id="statAvailable">—</span><span class="hint" id="statAvailableHint"></span></div><div class="card-foot">Units on the shelf</div></article>
@@ -63,7 +63,7 @@
       document.getElementById('statTotalFoot').textContent='Units across all types · '+d.availableEquipment+' available, '+d.borrowedEquipment+' borrowed, '+d.reservedEquipment+' reserved';
       document.getElementById('statAvailable').textContent=d.availableEquipment;
       document.getElementById('statAvailableHint').textContent=d.availablePercent+'% ready';
-      document.getElementById('welcomeText').textContent=`RSU SDPO is active. Currently managing ${d.totalEquipment} equipment units across ${d.equipmentTypes} equipment types. Figures refresh every minute.`;
+      document.getElementById('welcomeText').textContent=`RSU-SDPO is active. Currently managing ${d.totalEquipment} equipment units across ${d.equipmentTypes} equipment types. Figures refresh every minute.`;
       document.getElementById('statTransactions').textContent=d.totalTransactions;
       document.getElementById('statBorrowers').textContent=d.totalBorrowers;
       document.getElementById('statBorrowersSub').textContent=`${d.activeBorrowers} requested this term · ${d.flaggedBorrowers} flagged`;

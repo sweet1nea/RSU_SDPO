@@ -1,6 +1,6 @@
 'use strict';
 
-// Nodemailer transport factory for the RSU SDPO notification engine.
+// Nodemailer transport factory for the RSU-SDPO notification engine.
 //
 // One delivery path, both environments: Gmail SMTP via GMAIL_SMTP_USER /
 // GMAIL_SMTP_PASS (a Gmail App Password, not the account's regular login

@@ -144,7 +144,7 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, async () => {
-  console.log(`RSU SDPO server running on port ${PORT}`);
+  console.log(`RSU-SDPO server running on port ${PORT}`);
   try {
     await sequelize.authenticate();
     console.log(`Database connected (${sequelize.getDialect()} @ ${sequelize.config.host || 'DATABASE_URL'})`);

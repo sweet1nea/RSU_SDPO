@@ -19,7 +19,7 @@ async function deliverExternalChannels(user, message, type) {
   if (!user) return;
   try {
     if (user.emailAddress) {
-      const result = await sendEmail(user.emailAddress, `RSU SDPO Notification: ${type}`, message, {
+      const result = await sendEmail(user.emailAddress, `RSU-SDPO Notification: ${type}`, message, {
         heading: type,
         recipientName: await recipientNameFor(user)
       });

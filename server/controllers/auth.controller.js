@@ -82,8 +82,8 @@ async function issueVerificationCode(user, { force = false } = {}) {
   // thrown error instead.
   await sendEmail(
     user.emailAddress,
-    'RSU SDPO - Verify Your Email',
-    `Your RSU SDPO email verification code is ${code}. This code expires in ${CODE_EXPIRY_MINUTES} minutes. If you did not request this, you can safely ignore this email.`,
+    'RSU-SDPO - Verify Your Email',
+    `Your RSU-SDPO email verification code is ${code}. This code expires in ${CODE_EXPIRY_MINUTES} minutes. If you did not request this, you can safely ignore this email.`,
     { heading: 'Email Verification', recipientName: await recipientNameFor(user) }
   );
   return true;
@@ -100,8 +100,8 @@ async function issueResetCode(user) {
 
   await sendEmail(
     user.emailAddress,
-    'RSU SDPO - Password Reset Code',
-    `Your RSU SDPO password reset code is ${code}. This code expires in ${CODE_EXPIRY_MINUTES} minutes. If you did not request this, you can safely ignore this email.`,
+    'RSU-SDPO - Password Reset Code',
+    `Your RSU-SDPO password reset code is ${code}. This code expires in ${CODE_EXPIRY_MINUTES} minutes. If you did not request this, you can safely ignore this email.`,
     { heading: 'Password Reset', recipientName: await recipientNameFor(user) }
   );
 }

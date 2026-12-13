@@ -432,7 +432,7 @@ describe('auth.controller.js#register (re-registration of an abandoned unverifie
     expect(existingByEmail.save).toHaveBeenCalledTimes(2);
     expect(sendEmail).toHaveBeenCalledWith(
       'abandoned@example.com',
-      'RSU SDPO - Verify Your Email',
+      'RSU-SDPO - Verify Your Email',
       expect.stringContaining('123456'),
       expect.objectContaining({ heading: 'Email Verification' })
     );

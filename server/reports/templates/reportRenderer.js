@@ -246,7 +246,7 @@ async function sendExcel(res, reportData, filenameBase) {
   const colCount = Math.max(heads.length, 2);
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'RSU SDPO';
+  workbook.creator = 'RSU-SDPO';
   workbook.created = new Date();
 
   const sheetName = (title || 'Report').replace(/[\\/?*[\]:]/g, ' ').substring(0, 31) || 'Report';
