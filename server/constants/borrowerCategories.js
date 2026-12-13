@@ -2,7 +2,7 @@
 
 // Borrower Types, and which submitted documents each one must have on file
 // before a request can be submitted or verified by SDPO staff. Mirrors the
-// approved RSU-SDPO borrowing requirements; the client reads the same rules
+// approved RSU SDPO borrowing requirements; the client reads the same rules
 // back from GET /api/borrowers/me/documents so the wizard and the server can
 // never disagree.
 const BORROWER_CATEGORIES = ['Faculty', 'Employee', 'Student', 'External'];

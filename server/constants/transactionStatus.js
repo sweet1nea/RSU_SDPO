@@ -1,6 +1,6 @@
 'use strict';
 
-// Borrowing workflow (approved RSU-SDPO process):
+// Borrowing workflow (approved RSU SDPO process):
 //
 //   Borrower submits request ............ Acknowledged
 //   SDPO reviews docs + approves ........ Approved   (single step, equally by

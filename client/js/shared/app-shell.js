@@ -284,7 +284,7 @@
   function sidebarHtml() {
     return (
       '<aside class="sidebar">' +
-        '<div class="brand"><img class="brand-logo" src="' + base + 'assets/images/rsu-sdpo-logo.png" alt="RSU-SDPO logo">' +
+        '<div class="brand"><img class="brand-logo" src="' + base + 'assets/images/rsu-sdpo-logo.png" alt="RSU SDPO logo">' +
           '<div><strong>RSU-<span>SDPO</span></strong><small>Sports Monitoring</small></div>' +
         '</div>' +
         '<nav class="nav">' + navHtml() + '</nav>' +
