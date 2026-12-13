@@ -6,7 +6,7 @@
 // "system generated" notice, and a grey footer band. Inline styles only —
 // email clients ignore <style> blocks and external CSS.
 
-const SYSTEM_NAME = 'RSU-SDPO';
+const SYSTEM_NAME = 'RSU SDPO';
 const OFFICE = 'SPORTS DEVELOPMENT PROGRAM OFFICE';
 const UNIVERSITY = 'ROMBLON STATE UNIVERSITY';
 // Absolute URL so mail clients can fetch the logo (relative paths do not work in email).

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Equipment Lookup · RSU-SDPO</title>
+<title>Equipment Lookup · RSU SDPO</title>
 <style>
 :root{--blue:#1745c7;--green:#00a86b}
 *{box-sizing:border-box}
@@ -50,7 +50,7 @@ body{font:15px/1.5 Inter,Arial,sans-serif;background:#eef2f7;margin:0;min-height
 </style></head>
 <body>
 <div class="wrap">
-<div class="brand"><span class="mark"><img src="../assets/images/rsu-sdpo-logo.png" alt="RSU SDPO"></span><div><b>RSU-SDPO</b><small>Sports Development Program Office</small></div></div>
+<div class="brand"><span class="mark"><img src="../assets/images/rsu-sdpo-logo.png" alt="RSU SDPO"></span><div><b>RSU SDPO</b><small>Sports Development Program Office</small></div></div>
 <a class="backlink" id="backLink" href="admin/qr-management.html">← Back to QR Management</a>
 <div class="card" id="card"></div>
 <p class="note" id="footNote"></p>
@@ -81,7 +81,7 @@ function showNotFound(){
 }
 
 // 2026-10-01 system audit: this copy used to say "Make sure you're on the
-// same network as the RSU-SDPO server" — leftover from when the system
+// same network as the RSU SDPO server" — leftover from when the system
 // assumed a LAN-hosted server. It's been on Vercel/Supabase (a public
 // internet deployment) since the move; "same network" doesn't apply and
 // only confuses someone scanning a label away from the SDPO office. A
@@ -147,7 +147,7 @@ async function render(){
       <div class="row"><span>Condition</span><span class="${condClass}">${esc(item.condition||'—')}</span></div>
       ${item.status==='Borrowed'?`<div class="row"><span>Borrowed by</span><span>${esc(item.borrower?item.borrower.name:'—')}</span></div><div class="row"><span>College/Unit</span><span>${esc(item.borrower?item.borrower.collegeOrUnit:'—')}</span></div><div class="row"><span>Checked Out</span><span>${esc(formatDate(item.lastTransaction&&item.lastTransaction.releaseDatetime))}</span></div><div class="row"><span>Due Date</span><span>${esc(formatDate(item.lastTransaction&&item.lastTransaction.expectedReturnDatetime))}</span></div>`:''}
     </div>`;
-  $('#footNote').textContent='Live data from the RSU-SDPO database, looked up by this item’s permanent Item Code.';
+  $('#footNote').textContent='Live data from the RSU SDPO database, looked up by this item’s permanent Item Code.';
 }
 render();
 </script>
