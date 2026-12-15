@@ -123,7 +123,7 @@
     }
 
     function logRowHtml(t){
-      return `<div class="log-row" onclick="location.href='transaction-management.html?open=${t.dbId}'"><div><span class="txn-id">${esc(t.id)}</span><b style="display:block;margin-top:3px">${esc(t.name)}</b><span class="sub">${esc(t.college)} · ${esc(t.purpose)}</span></div><span class="log-badge ${cls(t.status)}">${esc(t.status)}</span></div>`;
+      return `<div class="log-row" onclick="location.href='transaction-management.html?open=${t.dbId}'"><div><span class="txn-id">${esc(t.id)}</span><b style="display:block;margin-top:3px">${esc(t.name)}</b><span class="sub">${esc(t.college)} · ${esc(t.purpose)}</span></div><span class="log-badge ${cls(t.status)}">${esc(t.status==="Acknowledged"?"Pending Requests":t.status)}</span></div>`;
     }
 
     // Main/left panel: by default shows the FULL month's log, grouped by day.

@@ -88,7 +88,7 @@
           <div class="ov-field"><label>Borrower</label><div>${esc(t.name)}</div></div>
           <div class="ov-field"><label>Borrower Type</label><div>${esc(t.type)}</div></div>
           <div class="ov-field"><label>College / Unit</label><div>${esc(t.college)}</div></div>
-          <div class="ov-field"><label>Status</label><div class="ov-status"><span class="badge">${esc(t.status)}</span></div></div>
+          <div class="ov-field"><label>Status</label><div class="ov-status"><span class="badge">${esc(t.status==="Acknowledged"?"Pending Requests":t.status)}</span></div></div>
           <div class="ov-field"><label>Request Date</label><div>${esc(t.date)} ${esc(t.time)}</div></div>
           <div class="ov-field"><label>Expected Return</label><div>${esc(t.due)} ${esc(t.dueTime||'')}</div></div>
           <div class="ov-field"><label>Reviewed By</label><div>${esc(t.review)}</div></div>
