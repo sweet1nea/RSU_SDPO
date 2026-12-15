@@ -174,7 +174,7 @@
 
     function fullNameOf(user) {
       const bp = user.borrowerProfile;
-      return bp && (bp.firstName || bp.lastName) ? [bp.firstName, bp.lastName].filter(Boolean).join(' ') : user.username;
+      return bp && (bp.firstName || bp.lastName) ? [bp.firstName, bp.lastName].filter(Boolean).join(' ') : (user.username || user.emailAddress || "User");
     }
 
     // Profile photo — client-side only (same approach admin-settings.html

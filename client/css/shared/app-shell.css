@@ -202,7 +202,7 @@ main{
 .content.pin-top>*{flex-shrink:0}
 .content.pin-top>.pin-list{flex:1 1 auto;min-height:0;overflow:auto}
 .pin-list table thead th{position:sticky;top:0;z-index:2;background:var(--softline,#f1f5f9)}
-@media(max-width:760px){.content.pin-top{display:block;overflow:visible}.content.pin-top>.pin-list{overflow:visible}}
+@media(max-width:760px){.content.pin-top{display:block;overflow:visible}.content.pin-top>.pin-list{overflow-x:auto;overflow-y:visible}}
 
 /* Summary cards - the same look as the status cards on Transaction Management.
    Read-only counters: a tinted card with a coloured left edge, a number and a

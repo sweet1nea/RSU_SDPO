@@ -76,7 +76,7 @@
     let termInitialized=false;
     function renderTerm(d){
       if(!termInitialized){
-        yearSelect.innerHTML=d.academicYears.map(y=>`<option value="${y.value}">A.Y. ${esc(y.label)}</option>`).join('');
+        yearSelect.innerHTML=(d.academicYears||[]).map(y=>`<option value="${y.value}">A.Y. ${esc(y.label)}</option>`).join('');
         termInitialized=true;
       }
       yearSelect.value=String(d.term.academicYearStart);
