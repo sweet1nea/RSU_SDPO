@@ -75,13 +75,10 @@
     .pg-btn:hover:not(:disabled){background:#00a35c22}.pg-btn.next:hover:not(:disabled){background:#008f50}
     .pg-btn:active:not(:disabled){transform:scale(.97)}
     .pg-btn:disabled{opacity:.4;cursor:not-allowed;border-color:var(--line,#c8d0da);color:var(--soft-ink,#6b7788);background:transparent}
-    .pg-btn:focus-visible,.pg-chip:focus-visible{outline:2px solid #00a35c;outline-offset:2px}
+    .pg-btn:focus-visible{outline:2px solid #00a35c;outline-offset:2px}
     .pg-mid{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
     .pg-info{font-size:13px;font-weight:700;color:var(--ink,#1f2937)}
-    .pg-chips{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
-    .pg-chip{min-width:26px;height:24px;padding:0 6px;border-radius:7px;border:1px solid var(--line,#d7dde5);background:transparent;color:var(--soft-ink,#52607a);font:600 12px inherit;cursor:pointer}
-    .pg-chip.on{background:#00a35c;border-color:#00a35c;color:#fff}
-    @media(max-width:560px){.pg-nav{margin-left:0;margin-right:0;gap:6px;padding:5px 6px;border-radius:12px;bottom:6px}.pg-btn{min-width:0;flex:0 0 auto;height:32px;padding:0 11px;font-size:12px;border-radius:8px}.pg-mid{flex:1 1 auto;gap:3px}.pg-info{font-size:12px}.pg-chip{min-width:22px;height:20px;font-size:11px;padding:0 4px}}
+    @media(max-width:560px){.pg-nav{margin-left:0;margin-right:0;gap:6px;padding:5px 6px;border-radius:12px;bottom:6px}.pg-btn{min-width:0;flex:0 0 auto;height:32px;padding:0 11px;font-size:12px;border-radius:8px}.pg-mid{flex:1 1 auto}.pg-info{font-size:12px}}
     #printRoot{display:none}
     @media print{
       html,body{height:auto!important;overflow:visible!important;background:#fff!important}
@@ -282,10 +279,6 @@
       paper.querySelector('#pgInfo').textContent=`Page ${pagedIndex+1} of ${pagedSheets.length}`;
       paper.querySelector('#pgPrev').disabled=pagedIndex===0;
       paper.querySelector('#pgNext').disabled=pagedIndex===pagedSheets.length-1;
-      const n=pagedSheets.length,chips=paper.querySelector('#pgChips');
-      chips.hidden=n<2;
-      chips.innerHTML=Array.from({length:n},(_,k)=>(n>7&&k!==0&&k!==n-1&&Math.abs(k-pagedIndex)>1)?(k===1||k===n-2?'<span aria-hidden="true">…</span>':''):`<button type="button" class="pg-chip${k===pagedIndex?' on':''}" data-p="${k}" aria-label="Go to page ${k+1}"${k===pagedIndex?' aria-current="page"':''}>${k+1}</button>`).join('');
-      chips.querySelectorAll('.pg-chip').forEach(b=>b.onclick=()=>{showPage(+b.dataset.p);const v=paper.querySelector('.pg-viewer');if(v)v.scrollIntoView({block:'nearest'})});
       fitSheet();
     }
     async function showPaged(o){
@@ -294,7 +287,7 @@
       // what prints is exactly the sheets shown in the preview.
       const root=ensurePrintRoot();root.replaceChildren(...pages.map(p=>p.cloneNode(true)));
       pagedSheets=pages;
-      paper.innerHTML=`<div class="pg-viewer"><div class="pg-wrap"></div></div><nav class="pg-nav" aria-label="Report pages"><button type="button" class="pg-btn" id="pgPrev" aria-label="Previous page">&lsaquo; Back</button><div class="pg-mid"><span class="pg-info" id="pgInfo" aria-live="polite"></span><div class="pg-chips" id="pgChips"></div></div><button type="button" class="pg-btn next" id="pgNext" aria-label="Next page">Next &rsaquo;</button></nav>`;
+      paper.innerHTML=`<div class="pg-viewer"><div class="pg-wrap"></div></div><nav class="pg-nav" aria-label="Report pages"><button type="button" class="pg-btn" id="pgPrev" aria-label="Previous page">&lsaquo; Back</button><div class="pg-mid"><span class="pg-info" id="pgInfo" aria-live="polite"></span></div><button type="button" class="pg-btn next" id="pgNext" aria-label="Next page">Next &rsaquo;</button></nav>`;
       const go=d=>{showPage(pagedIndex+d);const v=paper.querySelector('.pg-viewer');if(v)v.scrollIntoView({block:'nearest'})};
       paper.querySelector('#pgPrev').onclick=()=>go(-1);
       paper.querySelector('#pgNext').onclick=()=>go(1);
