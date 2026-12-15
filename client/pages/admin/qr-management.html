@@ -124,13 +124,11 @@ function renderQrSummary(){
   const incomplete=equipmentList.filter(e=>(per[e.id]||0)<e.totalQuantity);
   const none=incomplete.filter(e=>!per[e.id]).length;
   const flagged=items.filter(i=>i.condition&&i.condition!=='Good').length;
-  const engraved=items.filter(i=>i.engravingStatus==='Engraved').length;
   const cards=[
     ['Total QR codes',total,'blue','one per physical unit'],
     ['Equipment with QR',withQr+' / '+types,'green','equipment types'],
     ['Missing QR codes',incomplete.length,incomplete.length?'amber':'gray',none?none+' with none yet':'types not fully labeled'],
-    ['Not in good condition',flagged,flagged?'red':'gray','damaged, repair or lost'],
-    ['Engraved',engraved+' / '+total,'purple',(total-engraved)+' not engraved yet']
+    ['Not in good condition',flagged,flagged?'red':'gray','damaged, repair or lost']
   ];
   $('#qrSummary').innerHTML=cards.map(c=>`<div class="summary-card tone-${c[2]}"><span>${esc(c[0])}</span><b>${c[1]}</b><small>${esc(c[3])}</small></div>`).join('');
 }
