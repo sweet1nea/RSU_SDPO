@@ -8,8 +8,8 @@
 // The on-screen preview (client/pages/admin/reports-analytics.html) mirrors
 // the same structure.
 //
-// Paper: Long bond / Folio (8.5 x 13 in, 215.9 x 330.2 mm), portrait for up to 5 columns, landscape for
-// wider tables — identical rule in PDF, Excel and the on-screen print view.
+// Paper: Long bond / Folio (8.5 x 13 in, 215.9 x 330.2 mm), always portrait (wide tables use smaller
+// text and wrap inside their cells) — identical rule in PDF, Excel and the on-screen print view.
 
 const fs = require('fs');
 const path = require('path');
@@ -49,8 +49,9 @@ function slugify(title) {
   return slug || 'report';
 }
 
-function isLandscape(heads) {
-  return heads.length > 5;
+// Portrait only: the SDPO prints every report on portrait long bond.
+function isLandscape() {
+  return false;
 }
 
 function generatedOnText() {

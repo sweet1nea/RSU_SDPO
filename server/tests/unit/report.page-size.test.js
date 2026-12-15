@@ -84,7 +84,7 @@ describe('PDF export — long-bond page size', () => {
     expect(extractMediaBox(res.getBuffer())).toEqual(A4_PORTRAIT);
   });
 
-  test('a >5-column report (landscape) renders at long-bond landscape — 936x612pt', async () => {
+  test('a >5-column report still renders portrait at long-bond — 612x936pt', async () => {
     // "history" (Transaction History Report) has more than 5 columns and
     // takes the landscape branch.
     Transaction.findAll.mockResolvedValue([]);
@@ -94,7 +94,7 @@ describe('PDF export — long-bond page size', () => {
     ctrl.history(req, res);
     await waitFinish(res);
 
-    expect(extractMediaBox(res.getBuffer())).toEqual(A4_LANDSCAPE);
+    expect(extractMediaBox(res.getBuffer())).toEqual(A4_PORTRAIT);
   });
 });
 
@@ -115,7 +115,7 @@ describe('Excel export — long-bond page setup', () => {
     expect(sheet.pageSetup.orientation).toBe('portrait');
   });
 
-  test('a >5-column report exports with landscape orientation, still long-bond paper', async () => {
+  test('a >5-column report still exports portrait, long-bond paper', async () => {
     Transaction.findAll.mockResolvedValue([]);
     const req = { query: { format: 'excel', quarter: '3', year: '2026' } };
     const res = createStreamRes();
@@ -128,6 +128,6 @@ describe('Excel export — long-bond page setup', () => {
     await wb.xlsx.load(res.getBuffer());
     const sheet = wb.worksheets[0];
     expect(sheet.pageSetup.paperSize).toBe(OOXML_A4_PAPER_SIZE);
-    expect(sheet.pageSetup.orientation).toBe('landscape');
+    expect(sheet.pageSetup.orientation).toBe('portrait');
   });
 });

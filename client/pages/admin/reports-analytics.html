@@ -42,7 +42,7 @@
     @media(max-width:850px){.content{padding:22px 20px}.filters{flex-wrap:wrap}.pagehead{flex-wrap:wrap}}
     @media(max-width:570px){.content{padding:18px 12px}.filters{gap:8px}.filters .field{flex:1}.filters select{min-width:100%;width:100%}.paper{padding:24px 14px;overflow-x:auto}.reporttable{min-width:480px}.docfoot{gap:15px}.actions{flex-wrap:wrap}}
     /* Paged report. The generated report is split into fixed-size sheets
-       (long bond, 8.5 x 13 in, or 13 x 8.5 in landscape for wide tables)
+       (portrait long bond, 8.5 x 13 in)
        by paginate() below. The on-screen preview shows one sheet at a time
        with Back / Next buttons, and Print outputs the very same sheets from
        a dedicated #printRoot placed directly under <body>. The old approach
@@ -65,6 +65,9 @@
     .sheet .sigrole,.sheet .sheet-foot,.sheet .sheet-foot span,.sheet .runhead span{color:#555}
     .sheet .signature{color:#111!important;border-bottom-color:#999!important}
     .sheet .reportend{margin-top:18px}
+    /* Portrait only: wider tables get smaller text and tighter cells instead of landscape. */
+    .sheet.dense .reporttable{font-size:10px}.sheet.dense .reporttable th,.sheet.dense .reporttable td{padding:4px 3px}
+    .sheet.dense2 .reporttable{font-size:8.5px}.sheet.dense2 .reporttable th,.sheet.dense2 .reporttable td{padding:3px 2px}
     .sheet *{color-scheme:light}
     .pg-nav{position:sticky;bottom:0;z-index:5;padding:10px 0;background:linear-gradient(to top,var(--panel-solid,#fff) 70%,transparent);display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0 4px}
     .pg-nav .btn{min-width:92px}
@@ -202,10 +205,10 @@
       empty.classList.add('hidden');paper.classList.remove('hidden');
       const rowsHTML=r.data.length?r.data.map(d=>`<tr>${d.map(v=>`<td>${pill(v)}</td>`).join('')}</tr>`):[`<tr><td colspan="${r.heads.length}" style="text-align:center;color:#8aa0b9">No records for this period.</td></tr>`];
       await showPaged({headHTML,endHTML,heads:r.heads,rowsHTML,docId,title:r.title});
-      // Same orientation rule as the PDF/Excel exports: landscape when the table has more than 5 columns.
+      // Portrait long bond only, same as the PDF/Excel exports.
       let pageStyle=document.getElementById('reportPageStyle');
       if(!pageStyle){pageStyle=document.createElement('style');pageStyle.id='reportPageStyle';document.head.appendChild(pageStyle);}
-      pageStyle.textContent=`@media print{@page{size:${r.heads.length>5?'13in 8.5in':'8.5in 13in'};margin:0}}`;
+      pageStyle.textContent='@media print{@page{size:8.5in 13in;margin:0}}';
     }
 
 
@@ -215,15 +218,14 @@
     function ensurePrintRoot(){let el=document.getElementById('printRoot');if(!el){el=document.createElement('div');el.id='printRoot';document.body.appendChild(el)}return el}
     function whenImagesReady(root){return Promise.all([...root.querySelectorAll('img')].map(i=>i.complete?0:new Promise(res=>{i.onload=i.onerror=res})))}
     async function paginate(o){
-      const land=o.heads.length>5;
-      const SW=(land?13:8.5)*PX_IN,SH=(land?8.5:13)*PX_IN-2;
+      const SW=8.5*PX_IN,SH=13*PX_IN-2;
       const bodyH=SH-2*PAGE_PAD-FOOT_H;
       pagedDims={w:SW,h:SH};
       const stage=document.createElement('div');
       stage.style.cssText='position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none';
       document.body.appendChild(stage);
       const mk=()=>{
-        const sh=document.createElement('section');sh.className='sheet';
+        const sh=document.createElement('section');sh.className='sheet'+(o.heads.length>8?' dense2':o.heads.length>5?' dense':'');
         sh.style.cssText=`width:${SW}px;height:${SH}px;padding:${PAGE_PAD}px`;
         sh.innerHTML=`<div class="sheet-body" style="height:${bodyH}px"></div><div class="sheet-foot" style="left:${PAGE_PAD}px;right:${PAGE_PAD}px;bottom:${PAGE_PAD}px;height:${FOOT_H}px"><span>Document ID: ${o.docId}</span><span>RSU Sports Development Program Office</span><span class="pg"></span></div>`;
         stage.appendChild(sh);return sh;
