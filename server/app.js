@@ -52,7 +52,28 @@ app.use(
     }
   })
 );
-app.use(cors());
+// CORS: the client is served by this same server, so ordinary use is
+// same-origin and needs no CORS headers at all. Cross-origin browser calls
+// are limited to the deployed site, APP_BASE_URL / CORS_ORIGINS (comma
+// separated) and, outside production, localhost. Requests with no Origin
+// header (curl, server-to-server, Vercel Cron) are unaffected.
+const allowedOrigins = [
+  process.env.APP_BASE_URL,
+  'https://rsu-sdpo.vercel.app',
+  ...(process.env.CORS_ORIGINS || '').split(',')
+].map((o) => (o || '').trim().replace(/\/$/, '')).filter(Boolean);
+app.use(
+  cors({
+    origin(origin, cb) {
+      if (!origin) return cb(null, true);
+      const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+      if (allowedOrigins.includes(origin) || (isLocal && process.env.NODE_ENV !== 'production')) {
+        return cb(null, true);
+      }
+      return cb(null, false);
+    }
+  })
+);
 app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
