@@ -341,7 +341,7 @@
     // before they exist) fills each canvas in; clicking one opens a larger,
     // print-quality preview via openEquipmentQr() (by request, so staff can
     // double-check or re-print a label without leaving this drawer).
-    function equipment(t,returning=false){return t.items.map(it=>!it.code?`<div class="equipment-row"><div class="grow"><b>${esc(it.name)}</b><span class="sub">${esc(it.equipmentCode)} · Unit assigned on approval</span></div></div>`:`<div class="equipment-row"><div class="qr" data-code="${esc(it.code)}" data-name="${esc(it.name)}" title="Click to enlarge"><canvas></canvas></div><div class="grow"><b>${esc(it.name)}</b><span class="sub">${esc(it.equipmentCode)} · Unit ${esc(it.code)} · ${returning?'Released':'Reserved'}</span>${returning?`<div class="item-condition"><button class="on" onclick="chooseItemCondition(this,'${it.code}','Good')">Good</button><button onclick="chooseItemCondition(this,'${it.code}','Damaged')">Damaged</button><button onclick="chooseItemCondition(this,'${it.code}','Lost')">Lost</button></div>`:''}</div><button class="scan" data-code="${esc(it.code)}" data-name="${esc(it.name)}" data-legacy="${esc(it.legacyCode||'')}" onclick="scanItem(this)">Scan QR</button></div>`).join('')}
+    function equipment(t,returning=false){return t.items.map(it=>!it.code?`<div class="equipment-row"><div class="grow"><b>${esc(it.name)}</b><span class="sub">${esc(it.equipmentCode)} · Unit assigned on approval</span></div></div>`:`<div class="equipment-row"><div class="qr" data-code="${esc(it.code)}" data-name="${esc(it.name)}" title="Click to enlarge"><canvas></canvas></div><div class="grow"><b>${esc(it.name)}</b><span class="sub">${esc(it.equipmentCode)} · Unit ${esc(it.code)} · ${returning?'Released':'Reserved'}</span>${returning?`<div class="item-condition"><button class="on" onclick="chooseItemCondition(this,'${it.code}','Good')">Good</button><button onclick="chooseItemCondition(this,'${it.code}','Damaged')">Damaged</button><button onclick="chooseItemCondition(this,'${it.code}','Lost')">Lost</button></div>`:''}</div><button class="scan${scannedCodes.has(scanKey(it.code))?' scanned':''}" data-code="${esc(it.code)}" data-name="${esc(it.name)}" data-legacy="${esc(it.legacyCode||'')}" onclick="scanItem(this)">${scannedCodes.has(scanKey(it.code))?'✓ Scanned':'Scan QR'}</button></div>`).join('')}
 
     // Same value QR Management encodes for this unit (see qr-management.html
     // #scanUrl) — a URL so a generic phone camera app, not just this app's
@@ -877,11 +877,22 @@ const scanOverlay=document.getElementById('scanOverlay'),scanVideo=document.getE
 const scanCanvas=document.createElement('canvas');const scanCtx=scanCanvas.getContext('2d',{willReadFrequently:true});
 let scanStream=null,scanRAF=null,scanTargetBtn=null,scanExpectedCode=null,scanLegacyCode=null,scanLocked=false;
 let scanFrameNo=0;
+const scanKey=c=>`${current&&current.dbId}|${current&&current.status}|${c}`;
+const scannedCodes=new Set(); // survives re-rendering of the drawer; cleared when a different transaction opens
 const SCAN_CAMERA_KEY='rsuSdpoScanCameraId';
 
 function extractScanCode(text){
-  try{const u=new URL(text);const c=u.searchParams.get('code');if(c)return c}catch(e){/* not a URL — treat as a raw code */}
-  return text.trim();
+  try{const u=new URL(text);const c=u.searchParams.get('code');if(c)return c.trim()}catch(e){/* not a URL — treat as a raw code */}
+  return String(text).trim();
+}
+// Tolerant comparison: ignores case, spaces and dash style, and accepts the code anywhere in the
+// scanned text (e.g. a label that encodes extra text around the item code) as a whole token.
+const normCode=v=>String(v||'').toUpperCase().replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\s+/g,'');
+function codeMatches(rawText,scanned,expected){
+  const e=normCode(expected);if(!e)return false;
+  if(normCode(scanned)===e)return true;
+  const esc2=e.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return new RegExp('(^|[^A-Z0-9-])'+esc2+'($|[^A-Z0-9-])').test(normCode(rawText));
 }
 
 // Starts (or restarts) the video stream on a specific camera. Falls back to
@@ -964,7 +975,8 @@ function scanTick(){
 function handleScanResult(rawText){
   const scanned=extractScanCode(rawText);
   // A label printed before item codes were standardized still identifies the same unit.
-  if(scanned===scanExpectedCode||(scanLegacyCode&&scanned===scanLegacyCode)){
+  if(codeMatches(rawText,scanned,scanExpectedCode)||(scanLegacyCode&&codeMatches(rawText,scanned,scanLegacyCode))){
+    scannedCodes.add(scanKey(scanExpectedCode));
     scanLocked=true;
     scanStatus.className='scan-status ok';
     scanStatus.textContent=`✓ Match confirmed — ${scanned}`;

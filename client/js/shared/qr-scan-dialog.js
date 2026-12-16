@@ -54,6 +54,9 @@
     });
   }
   function setStatus(t,cls){status.className='rsq-status'+(cls?' '+cls:'');status.textContent=t}
+  function norm(v){return String(v||'').toUpperCase().replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\s+/g,'')}
+  function same(raw,got,exp){var e=norm(exp);if(!e)return false;if(norm(got)===e)return true;
+    return new RegExp('(^|[^A-Z0-9-])'+e.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^A-Z0-9-])').test(norm(raw))}
   function extract(text){try{const u=new URL(text);const c=u.searchParams.get('code');if(c)return c}catch(e){}return String(text).trim()}
   async function startStream(deviceId){
     if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
@@ -85,7 +88,7 @@
   function check(raw){
     if(!current||locked)return;
     const got=extract(raw||'');if(!got)return;
-    if(got===current.expected||(current.legacy&&got===current.legacy)){
+    if(same(raw,got,current.expected)||(current.legacy&&same(raw,got,current.legacy))){
       locked=true;setStatus('✓ Match confirmed — '+got,'ok');setTimeout(()=>finish(true),600);
     }else setStatus('✗ Wrong item — expected '+current.expected+', scanned '+got,'err');
   }
