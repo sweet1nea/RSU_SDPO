@@ -39,14 +39,16 @@
     .scan-status.ok{color:#6ee7b7;font-weight:700}
     .scan-status.err{color:#fca5a5;font-weight:700}
     /* Item scanner is a docked panel: it stays fixed on screen (bottom-right, full width on phones) and the page behind it stays scrollable. */
-    #scanOverlay{background:none;pointer-events:none;align-items:flex-end;justify-content:flex-end;padding:16px;z-index:450}
-    #scanOverlay .scan-box{pointer-events:auto;width:min(340px,100%)}
-    #scanOverlay .scan-video-wrap{aspect-ratio:4/3;max-height:40vh}
-    #scanOverlay .scan-status{padding:9px 15px 12px}
-    #scanOverlay .scan-progress{margin:0;padding:0 15px 4px;font-size:11px;font-weight:700;color:#e2e8f0;text-align:center}
+    #scanOverlay{background:none;pointer-events:none;align-items:flex-end;justify-content:center;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px));z-index:450}
+    #scanOverlay .scan-box{pointer-events:auto;width:min(360px,100%);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);border:1px solid #1e293b}
+    #scanOverlay .scan-video-wrap{aspect-ratio:auto;width:100%;height:min(34vh,260px)}
+    #scanOverlay .scan-video-wrap video{width:100%;height:100%;object-fit:cover}
+    #scanOverlay .scan-head{padding:8px 12px 8px 15px}
+    #scanOverlay .scan-camera-row{padding:0 12px 8px}
+    #scanOverlay .scan-status{padding:6px 12px 12px}
+    #scanOverlay .scan-progress{margin:0;padding:8px 12px 2px;font-size:11px;font-weight:700;color:#e2e8f0;text-align:center}
     .equipment-row.scan-current{background:#ecfdf5;box-shadow:inset 3px 0 0 #009966}
-    body.scanning .drawer{padding-bottom:calc(40vh + 150px)}
-    @media(max-width:640px){#scanOverlay{padding:0}#scanOverlay .scan-box{width:100%;border-radius:14px 14px 0 0}#scanOverlay .scan-video-wrap{max-height:32vh}}
+    body.scanning .drawer{padding-bottom:calc(min(34vh,260px) + 190px)}
     /* New Transaction modal */
     .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:65;display:none;align-items:center;justify-content:center;padding:20px}
     .modal-overlay.show{display:flex}
