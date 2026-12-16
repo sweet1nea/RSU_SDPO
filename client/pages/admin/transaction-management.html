@@ -38,6 +38,15 @@
     .scan-status{margin:0;padding:12px 15px 15px;font-size:11px;color:#cbd5e1;text-align:center;min-height:15px}
     .scan-status.ok{color:#6ee7b7;font-weight:700}
     .scan-status.err{color:#fca5a5;font-weight:700}
+    /* Item scanner is a docked panel: it stays fixed on screen (bottom-right, full width on phones) and the page behind it stays scrollable. */
+    #scanOverlay{background:none;pointer-events:none;align-items:flex-end;justify-content:flex-end;padding:16px;z-index:450}
+    #scanOverlay .scan-box{pointer-events:auto;width:min(340px,100%)}
+    #scanOverlay .scan-video-wrap{aspect-ratio:4/3;max-height:40vh}
+    #scanOverlay .scan-status{padding:9px 15px 12px}
+    #scanOverlay .scan-progress{margin:0;padding:0 15px 4px;font-size:11px;font-weight:700;color:#e2e8f0;text-align:center}
+    .equipment-row.scan-current{background:#ecfdf5;box-shadow:inset 3px 0 0 #009966}
+    body.scanning .drawer{padding-bottom:calc(40vh + 150px)}
+    @media(max-width:640px){#scanOverlay{padding:0}#scanOverlay .scan-box{width:100%;border-radius:14px 14px 0 0}#scanOverlay .scan-video-wrap{max-height:32vh}}
     /* New Transaction modal */
     .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:65;display:none;align-items:center;justify-content:center;padding:20px}
     .modal-overlay.show{display:flex}
@@ -139,10 +148,11 @@
   </div>
   <div id="overlay" class="overlay" aria-hidden="true"><aside class="drawer" role="dialog" aria-modal="true" aria-label="Transaction details"><div class="drawer-head"><div class="drawer-title"><div><div id="drawerBadges"></div><h2 id="drawerName"></h2><p id="drawerCollege"></p></div><button class="close" onclick="closeDrawer()" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div><div class="drawer-actions" id="drawerActions"></div></div><div class="tabs"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="workflow">Workflow &amp; QR</button></div><div id="overview" class="panel active"></div><div id="workflow" class="panel"></div></aside></div><div id="toast" class="toast"></div>
   <div id="scanOverlay" class="scan-overlay" aria-hidden="true">
-    <div class="scan-box" role="dialog" aria-modal="true" aria-label="Scan equipment QR code">
+    <div class="scan-box" role="dialog" aria-label="Scan equipment QR code">
       <div class="scan-head"><b id="scanTitle">Scan Equipment QR</b><button class="close" onclick="closeScanner()" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
       <div class="scan-camera-row" hidden><select id="scanCameraSelect" class="scan-camera-select" aria-label="Camera"></select></div>
       <div class="scan-video-wrap"><video id="scanVideo" playsinline muted></video><div class="scan-reticle"></div></div>
+      <p id="scanProgress" class="scan-progress"></p>
       <p id="scanStatus" class="scan-status">Requesting camera access…</p>
     </div>
   </div>
@@ -568,7 +578,7 @@
       paintEquipmentQrs();
       if(['For Resolution','Replacement','Resolved'].includes(t.status))loadResolutionRecords(t);
       showTab('overview');document.getElementById('overlay').classList.add('show');document.getElementById('overlay').setAttribute('aria-hidden','false')}
-    function closeDrawer(){document.getElementById('overlay').classList.remove('show');document.getElementById('overlay').setAttribute('aria-hidden','true')}
+    function closeDrawer(){if(typeof closeScanner==='function')closeScanner();document.getElementById('overlay').classList.remove('show');document.getElementById('overlay').setAttribute('aria-hidden','true')}
     function showTab(id){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===id))}
     document.querySelectorAll('.tab').forEach(x=>x.addEventListener('click',()=>showTab(x.dataset.tab)));document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeDrawer()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 
@@ -926,9 +936,10 @@ async function populateScanCameras(){
 }
 
 async function scanItem(btn){
-  if(btn.classList.contains('scanned'))return;
-  scanTargetBtn=btn;scanExpectedCode=btn.dataset.code;scanLegacyCode=btn.dataset.legacy||null;scanLocked=false;
-  scanTitle.textContent=`Scan: ${btn.dataset.name} (${scanExpectedCode})`;
+  if(scanOverlay.classList.contains('show')){updateScanProgress();return} // already scanning: the panel stays put
+  scanLocked=false;scanTargetBtn=btn;
+  scanTitle.textContent='Scan item QR codes';updateScanProgress();
+  document.body.classList.add('scanning');
   scanStatus.className='scan-status';scanStatus.textContent='Requesting camera access…';
   scanOverlay.classList.add('show');scanOverlay.setAttribute('aria-hidden','false');
   try{
@@ -972,21 +983,42 @@ function scanTick(){
   scanRAF=requestAnimationFrame(scanTick);
 }
 
+function updateScanProgress(){
+  const all=[...document.querySelectorAll('#workflow .scan')],done=all.filter(b=>b.classList.contains('scanned'));
+  document.querySelectorAll('#workflow .equipment-row.scan-current').forEach(r=>r.classList.remove('scan-current'));
+  const next=all.find(b=>!b.classList.contains('scanned'));
+  const prog=document.getElementById('scanProgress');
+  if(!all.length){prog.textContent='';return {total:0,done:0}}
+  if(next){
+    // The row waiting for its QR code is highlighted; scanning any unscanned unit of this transaction ticks it off.
+    const row=next.closest('.equipment-row');if(row)row.classList.add('scan-current');
+    prog.textContent=`${done.length} of ${all.length} scanned · Next: ${next.dataset.name} (${next.dataset.code})`;
+  }else prog.textContent=`${done.length} of ${all.length} scanned · All items done`;
+  return {total:all.length,done:done.length,next};
+}
+let scanResumeTimer=null;
 function handleScanResult(rawText){
   const scanned=extractScanCode(rawText);
+  const btns=[...document.querySelectorAll('#workflow .scan')];
   // A label printed before item codes were standardized still identifies the same unit.
-  if(codeMatches(rawText,scanned,scanExpectedCode)||(scanLegacyCode&&codeMatches(rawText,scanned,scanLegacyCode))){
-    scannedCodes.add(scanKey(scanExpectedCode));
-    scanLocked=true;
-    scanStatus.className='scan-status ok';
-    scanStatus.textContent=`✓ Match confirmed — ${scanned}`;
-    scanTargetBtn.textContent='✓ Scanned';
-    scanTargetBtn.classList.add('scanned');
-    setTimeout(closeScanner,700);
-  }else{
+  const hit=btns.find(b=>codeMatches(rawText,scanned,b.dataset.code)||(b.dataset.legacy&&codeMatches(rawText,scanned,b.dataset.legacy)));
+  scanLocked=true;clearTimeout(scanResumeTimer);
+  if(!hit){
     scanStatus.className='scan-status err';
-    scanStatus.textContent=`✗ Wrong item — expected ${scanExpectedCode}, scanned ${scanned}`;
+    scanStatus.textContent=`✗ Not part of this transaction — scanned ${scanned}`;
+  }else if(hit.classList.contains('scanned')){
+    scanStatus.className='scan-status';
+    scanStatus.textContent=`Already scanned — ${hit.dataset.code}`;
+  }else{
+    scannedCodes.add(scanKey(hit.dataset.code));
+    hit.textContent='✓ Scanned';hit.classList.add('scanned');
+    const p=updateScanProgress();
+    try{(p.next||hit).scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}
+    scanStatus.className='scan-status ok';
+    scanStatus.textContent=p.done===p.total?`✓ ${hit.dataset.code} — all ${p.total} items scanned. Close the scanner when done.`:`✓ Match confirmed — ${hit.dataset.code}. Next: ${p.next.dataset.name}`;
   }
+  // Keep the camera running; pause decoding briefly so the same label isn't read twice.
+  scanResumeTimer=setTimeout(()=>{scanLocked=false},1200);
 }
 
 function closeScanner(){
@@ -994,9 +1026,10 @@ function closeScanner(){
   scanRAF=null;
   if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}
   scanVideo.srcObject=null;
+  clearTimeout(scanResumeTimer);document.body.classList.remove('scanning');
+  document.querySelectorAll('#workflow .equipment-row.scan-current').forEach(r=>r.classList.remove('scan-current'));
   scanOverlay.classList.remove('show');scanOverlay.setAttribute('aria-hidden','true');
 }
-scanOverlay.addEventListener('click',e=>{if(e.target===scanOverlay)closeScanner()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scanOverlay.classList.contains('show'))closeScanner()});
 document.getElementById('docViewerOverlay').addEventListener('click',e=>{if(e.target.id==='docViewerOverlay')closeDocViewer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('docViewerOverlay').classList.contains('show'))closeDocViewer()});
