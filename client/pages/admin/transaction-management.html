@@ -912,15 +912,30 @@ function codeMatches(rawText,scanned,expected){
 // device is no longer available (e.g. the webcam was unplugged).
 async function startScanStream(deviceId){
   if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}
-  const constraints=deviceId?{video:{deviceId:{exact:deviceId}}}:{video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}};
-  try{
-    scanStream=await navigator.mediaDevices.getUserMedia(constraints);
-  }catch(e){
-    if(deviceId){scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}
-    else throw e;
+  // Try progressively simpler requests: a camera that is slow to start, or that rejects a
+  // resolution/facing-mode hint (common on laptop webcams), still opens with a plainer one.
+  const attempts=[];
+  if(deviceId)attempts.push({video:{deviceId:{exact:deviceId}}});
+  attempts.push({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});
+  attempts.push({video:{facingMode:'environment'}});
+  attempts.push({video:true});
+  attempts.push({video:{width:{ideal:640},height:{ideal:480}}});
+  let lastErr=null;
+  for(let i=0;i<attempts.length;i++){
+    try{
+      scanStream=await navigator.mediaDevices.getUserMedia(attempts[i]);
+      scanVideo.srcObject=scanStream;
+      scanVideo.muted=true;scanVideo.setAttribute('playsinline','');
+      await scanVideo.play();
+      return;
+    }catch(e){
+      lastErr=e;
+      if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}
+      if(e&&e.name==='NotAllowedError'||e&&e.name==='SecurityError')break; // permission problem: retrying won't help
+      await new Promise(r=>setTimeout(r,350)); // let a busy/slow device release before the next try
+    }
   }
-  scanVideo.srcObject=scanStream;
-  await scanVideo.play();
+  throw lastErr||new Error('No camera available');
 }
 
 // Device labels are blank until permission has been granted at least once,
@@ -949,7 +964,16 @@ async function scanItem(btn){
     await populateScanCameras();
   }catch(e){
     scanStatus.className='scan-status err';
-    scanStatus.textContent=e.name==='NotAllowedError'?'Camera access was denied. Allow camera permission and try again.':`Could not access camera: ${e.message}`;
+    const msg=e.name==='NotAllowedError'?'Camera access was denied. Allow camera permission in the browser, then try again.'
+      :(e.name==='NotReadableError'||e.name==='AbortError'||/timeout/i.test(e.message||''))?'The camera did not start. Close other apps or tabs using the camera, then try again.'
+      :e.name==='NotFoundError'?'No camera was found on this device.':`Could not access camera: ${e.message}`;
+    scanStatus.textContent=msg+' ';
+    const rb=document.createElement('button');rb.type='button';rb.textContent='Try again';
+    rb.style.cssText='margin-left:6px;padding:3px 10px;border-radius:8px;border:1px solid #fca5a5;background:transparent;color:#fff;font-weight:700;cursor:pointer';
+    rb.onclick=async()=>{scanStatus.className='scan-status';scanStatus.textContent='Requesting camera access…';
+      try{await startScanStream(localStorage.getItem(SCAN_CAMERA_KEY));await populateScanCameras();scanStatus.textContent='Point the camera at the item’s QR code…';scanFrameNo=0;cancelAnimationFrame(scanRAF);scanRAF=requestAnimationFrame(scanTick)}
+      catch(err){scanStatus.className='scan-status err';scanStatus.textContent='Still could not start the camera ('+(err.name||'error')+'). Check that no other app is using it, or choose another camera.'}};
+    scanStatus.appendChild(rb);
     return;
   }
   scanStatus.textContent='Point the camera at the item’s QR code…';
